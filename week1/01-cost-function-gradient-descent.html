@@ -1,0 +1,2417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cost Function &amp; Gradient Descent — Interactive Lab</title>
+<style>
+  :root {
+    --bg: #060a14;
+    --panel: rgba(13, 22, 40, 0.9);
+    --panel-2: rgba(17, 29, 52, 0.85);
+    --border: rgba(148, 163, 184, 0.16);
+    --border-strong: rgba(148, 163, 184, 0.3);
+    --text: #e6edf7;
+    --muted: #8fa1b9;
+    --dim: #5f7089;
+    --cyan: #22d3ee;
+    --violet: #a78bfa;
+    --amber: #fbbf24;
+    --green: #34d399;
+    --rose: #fb7185;
+    --blue: #60a5fa;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; min-height: 100%; }
+
+  body {
+    background:
+      radial-gradient(1100px 650px at 12% -8%, rgba(34, 211, 238, 0.11), transparent 60%),
+      radial-gradient(1000px 700px at 92% 8%, rgba(167, 139, 250, 0.12), transparent 58%),
+      linear-gradient(180deg, #060a14 0%, #080d19 50%, #060a14 100%);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    max-width: 1420px;
+    margin: 0 auto;
+    padding: 26px 24px 40px;
+  }
+
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 16px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: rgba(15, 27, 48, 0.65);
+    color: #a5b4c8;
+    font-size: 12px;
+    font-weight: 650;
+    text-decoration: none;
+    transition: all 0.16s ease;
+  }
+  .back-link:hover {
+    color: #f0f9ff;
+    border-color: rgba(34, 211, 238, 0.5);
+    background: rgba(34, 211, 238, 0.08);
+  }
+
+  header.hero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 18px;
+  }
+
+  .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(25px, 3vw, 38px);
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    background: linear-gradient(95deg, #f8fafc 0%, #bae6fd 45%, #c4b5fd 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .hero p {
+    margin: 9px 0 0;
+    max-width: 760px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.55;
+  }
+
+  .hero-card {
+    border: 1px solid var(--border);
+    background: linear-gradient(145deg, rgba(15, 27, 48, 0.92), rgba(8, 14, 28, 0.92));
+    border-radius: 14px;
+    padding: 12px 16px;
+    min-width: 270px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+  }
+
+  .hero-card .eyebrow { margin-bottom: 4px; }
+  .hero-card .model-eq {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 17px;
+    color: #fef3c7;
+    min-height: 24px;
+  }
+  .hero-card small {
+    display: block;
+    color: var(--dim);
+    margin-top: 5px;
+    font-size: 11px;
+  }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: rgba(10, 18, 34, 0.72);
+    backdrop-filter: blur(10px);
+    margin-bottom: 18px;
+  }
+
+  .group {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex-wrap: wrap;
+  }
+
+  .group-label {
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--dim);
+    font-weight: 800;
+    margin-right: 2px;
+  }
+
+  .pill {
+    appearance: none;
+    border: 1px solid var(--border-strong);
+    background: rgba(30, 41, 59, 0.45);
+    color: #cbd5e1;
+    padding: 7px 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    white-space: nowrap;
+  }
+
+  .pill:hover {
+    border-color: rgba(34, 211, 238, 0.55);
+    color: #f0f9ff;
+    background: rgba(34, 211, 238, 0.08);
+  }
+
+  .pill.active {
+    border-color: rgba(34, 211, 238, 0.75);
+    background: linear-gradient(135deg, rgba(34, 211, 238, 0.2), rgba(167, 139, 250, 0.18));
+    color: #f8fafc;
+    box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.12), 0 0 18px rgba(34, 211, 238, 0.1);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 16px;
+    align-items: stretch;
+  }
+
+  .card {
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: linear-gradient(160deg, rgba(14, 24, 44, 0.92), rgba(8, 14, 27, 0.9));
+    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    padding: 15px 15px 14px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 7px;
+  }
+
+  .card-kicker {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
+    background: rgba(34, 211, 238, 0.12);
+    border: 1px solid rgba(34, 211, 238, 0.25);
+    color: var(--cyan);
+    font-size: 11px;
+    font-weight: 800;
+    margin-right: 7px;
+    vertical-align: 1px;
+  }
+
+  .card h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 750;
+    letter-spacing: -0.01em;
+    color: #f1f5f9;
+    display: inline;
+  }
+
+  .card-sub {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    border-radius: 12px;
+    overflow: hidden;
+    background: rgba(5, 10, 22, 0.55);
+    border: 1px solid rgba(148, 163, 184, 0.1);
+    margin-top: 8px;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 345px;
+  }
+
+  .canvas-wrap.grow {
+    flex: 1;
+    min-height: 365px;
+  }
+  .canvas-wrap.grow canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  #historyCanvas { height: 132px; }
+
+  #dataCanvas, #historyCanvas { cursor: default; }
+  #contourCanvas { cursor: crosshair; touch-action: none; }
+  #surfaceCanvas { cursor: grab; touch-action: none; }
+  #surfaceCanvas:active { cursor: grabbing; }
+
+  .hint-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+    color: var(--dim);
+    font-size: 11px;
+    line-height: 1.35;
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 750;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+  .status-pill::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 8px currentColor;
+  }
+  .status-ready { color: #94a3b8; background: rgba(148, 163, 184, 0.1); border-color: rgba(148, 163, 184, 0.18); }
+  .status-running { color: #22d3ee; background: rgba(34, 211, 238, 0.1); border-color: rgba(34, 211, 238, 0.28); }
+  .status-paused { color: #fbbf24; background: rgba(251, 191, 36, 0.09); border-color: rgba(251, 191, 36, 0.25); }
+  .status-converged { color: #34d399; background: rgba(52, 211, 153, 0.1); border-color: rgba(52, 211, 153, 0.28); }
+  .status-diverged { color: #fb7185; background: rgba(251, 113, 133, 0.1); border-color: rgba(251, 113, 133, 0.3); }
+
+  .sliders {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 16px;
+    margin-top: 10px;
+  }
+
+  .slider-row {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 10px;
+    background: rgba(15, 27, 48, 0.5);
+    border: 1px solid rgba(148, 163, 184, 0.11);
+    border-radius: 11px;
+  }
+
+  .slider-row label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #dbeafe;
+    white-space: nowrap;
+  }
+  .slider-row label span {
+    color: var(--dim);
+    font-weight: 500;
+    font-size: 10px;
+    margin-left: 3px;
+  }
+  .slider-row output {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    color: var(--amber);
+    min-width: 52px;
+    text-align: right;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--cyan);
+    height: 18px;
+    cursor: pointer;
+  }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .metric {
+    padding: 8px 10px;
+    border: 1px solid rgba(148, 163, 184, 0.11);
+    border-radius: 10px;
+    background: rgba(15, 27, 48, 0.45);
+    min-width: 0;
+  }
+  .metric .k {
+    display: block;
+    color: var(--dim);
+    font-size: 9.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-weight: 750;
+    margin-bottom: 4px;
+    white-space: nowrap;
+  }
+  .metric .v {
+    display: block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    color: #e0f2fe;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .metric.cost .v { color: #fde68a; }
+  .metric.grad .v { color: #a5f3fc; }
+
+  .tooltip {
+    position: absolute;
+    pointer-events: none;
+    z-index: 5;
+    opacity: 0;
+    transition: opacity 0.08s ease;
+    background: rgba(2, 6, 23, 0.92);
+    color: #e2e8f0;
+    border: 1px solid rgba(34, 211, 238, 0.35);
+    border-radius: 9px;
+    padding: 7px 9px;
+    font-size: 11px;
+    line-height: 1.5;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+    white-space: nowrap;
+  }
+
+  .controls {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .button-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border-strong);
+    background: rgba(30, 41, 59, 0.55);
+    color: #e2e8f0;
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn:hover { border-color: rgba(148, 163, 184, 0.55); background: rgba(51, 65, 85, 0.55); }
+  .btn.primary {
+    border-color: rgba(34, 211, 238, 0.55);
+    background: linear-gradient(135deg, rgba(34, 211, 238, 0.22), rgba(96, 165, 250, 0.16));
+    color: #f0f9ff;
+    box-shadow: 0 0 18px rgba(34, 211, 238, 0.1);
+  }
+  .btn.primary:hover { border-color: rgba(34, 211, 238, 0.85); }
+  .btn.small { padding: 6px 9px; font-size: 11.5px; border-radius: 9px; }
+  .btn.active { border-color: rgba(167, 139, 250, 0.7); color: #ede9fe; background: rgba(167, 139, 250, 0.16); }
+
+  .control-sliders {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .control-row {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid rgba(148, 163, 184, 0.11);
+    border-radius: 11px;
+    background: rgba(15, 27, 48, 0.45);
+  }
+  .control-row label { font-size: 11.5px; color: #cbd5e1; font-weight: 650; white-space: nowrap; }
+  .control-row output {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    color: var(--amber);
+    min-width: 48px;
+    text-align: right;
+  }
+
+  .update-eq {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px 12px;
+    padding: 9px 11px;
+    border-radius: 11px;
+    border: 1px solid rgba(167, 139, 250, 0.16);
+    background: rgba(76, 29, 149, 0.08);
+    color: #cbd5e1;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+  }
+  .update-eq span.tag {
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 9.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: #c4b5fd;
+    font-weight: 800;
+  }
+
+  .alert {
+    display: none;
+    margin-top: 9px;
+    padding: 9px 11px;
+    border-radius: 10px;
+    border: 1px solid rgba(251, 113, 133, 0.35);
+    background: rgba(251, 113, 133, 0.08);
+    color: #fecdd3;
+    font-size: 11.5px;
+    line-height: 1.45;
+  }
+  .alert.show { display: block; }
+
+  .mini-legend {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--muted);
+    font-size: 11px;
+    flex-wrap: wrap;
+  }
+  .mini-legend i {
+    display: inline-block;
+    width: 16px;
+    height: 3px;
+    border-radius: 2px;
+    vertical-align: middle;
+    margin-right: 4px;
+  }
+
+  footer {
+    margin-top: 16px;
+    color: var(--dim);
+    font-size: 11px;
+    line-height: 1.5;
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  @media (max-width: 980px) {
+    .grid { grid-template-columns: 1fr; }
+    canvas { height: 330px; }
+  }
+
+  @media (max-width: 620px) {
+    .app { padding: 18px 13px 30px; }
+    .sliders, .control-sliders { grid-template-columns: 1fr; }
+    .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    canvas { height: 300px; }
+    .hero-card { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <a class="back-link" href="../index.html">← All visualizations</a>
+  <header class="hero">
+    <div>
+      <div class="eyebrow">Interactive cost landscape</div>
+      <h1>Gradient Descent, Made Tangible</h1>
+      <p>
+        Change the slope <strong>w</strong> and intercept <strong>b</strong> to move the line on the data plot.
+        The same pair is one point on the cost surface. Press play and watch gradient descent slide toward the minimum of J(w, b).
+      </p>
+    </div>
+    <div class="hero-card">
+      <div class="eyebrow">Current model</div>
+      <div class="model-eq" id="modelEq">f(x) = 0.00x + 0.00</div>
+      <small>Every parameter choice maps to one line and one cost point.</small>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="group">
+      <span class="group-label">Dataset</span>
+      <button class="pill active" data-dataset="noisy">Noisy line</button>
+      <button class="pill" data-dataset="outlier">With outlier</button>
+    </div>
+    <div class="group">
+      <span class="group-label">Jump to</span>
+      <button class="pill" data-preset="bad">Bad fit</button>
+      <button class="pill" data-preset="flat">Flat line</button>
+      <button class="pill" data-preset="near">Near optimum</button>
+      <button class="pill" data-preset="best">Exact optimum</button>
+    </div>
+  </div>
+
+  <main class="grid">
+    <!-- 1. DATA + MODEL -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2><span class="card-kicker">1</span>Model and residuals</h2>
+          <p class="card-sub">Drag w and b. Vertical bars are the errors each point contributes to J(w, b).</p>
+        </div>
+        <span class="status-pill status-ready" id="statusBadge">Ready</span>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="dataCanvas" aria-label="Scatter plot of training data and current regression line"></canvas>
+      </div>
+
+      <div class="sliders">
+        <div class="slider-row">
+          <label for="wSlider">w <span>slope</span></label>
+          <input id="wSlider" type="range" step="0.01">
+          <output id="wValue">0.00</output>
+        </div>
+        <div class="slider-row">
+          <label for="bSlider">b <span>intercept</span></label>
+          <input id="bSlider" type="range" step="0.01">
+          <output id="bValue">0.00</output>
+        </div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric cost"><span class="k">Cost J(w,b)</span><span class="v" id="metricCost">0.000</span></div>
+        <div class="metric grad"><span class="k">∂J/∂w</span><span class="v" id="metricDw">0.000</span></div>
+        <div class="metric grad"><span class="k">∂J/∂b</span><span class="v" id="metricDb">0.000</span></div>
+        <div class="metric"><span class="k">Iteration</span><span class="v" id="metricIter">0</span></div>
+      </div>
+
+      <div class="hint-row">
+        <div class="mini-legend">
+          <span><i style="background:#38bdf8"></i>training points</span>
+          <span><i style="background:#fbbf24"></i>current line</span>
+          <span><i style="background:#fb923c"></i>residuals</span>
+        </div>
+        <span id="costHint">Lower cost = tighter residuals</span>
+      </div>
+    </section>
+
+    <!-- 2. CONTOUR -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2><span class="card-kicker">2</span>Contour plot of J(w, b)</h2>
+          <p class="card-sub">Each oval is a level set of equal cost. Click inside the plot to jump to that parameter pair.</p>
+        </div>
+      </div>
+
+      <div class="canvas-wrap grow" id="contourWrap">
+        <canvas id="contourCanvas" aria-label="Contour plot of the cost function J of w and b"></canvas>
+        <div class="tooltip" id="contourTooltip"></div>
+      </div>
+
+      <div class="hint-row">
+        <div class="mini-legend">
+          <span><i style="background:#34d399"></i>minimum</span>
+          <span><i style="background:#fbbf24"></i>descent path</span>
+        </div>
+        <span>Hover to inspect · click to set parameters</span>
+      </div>
+    </section>
+
+    <!-- 3. 3D SURFACE -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2><span class="card-kicker">3</span>3D cost surface</h2>
+          <p class="card-sub">The contour plot viewed from above is the same bowl you see here in perspective.</p>
+        </div>
+        <button class="btn small active" id="rotateBtn" type="button">⟳ Auto-rotate</button>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="surfaceCanvas" aria-label="Rotatable 3D surface of the cost function"></canvas>
+      </div>
+
+      <div class="hint-row">
+        <span>Drag with your mouse or finger to rotate the surface.</span>
+        <span>Height is a scaled view of J(w, b)</span>
+      </div>
+    </section>
+
+    <!-- 4. GRADIENT DESCENT -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2><span class="card-kicker">4</span>Gradient descent</h2>
+          <p class="card-sub">Repeatedly take a small step opposite the gradient: w ← w − α ∂J/∂w and b ← b − α ∂J/∂b.</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="button-row">
+          <button class="btn primary" id="playBtn" type="button">▶ Play</button>
+          <button class="btn" id="stepBtn" type="button">Step +1</button>
+          <button class="btn" id="resetBtn" type="button">↺ Reset trail</button>
+        </div>
+
+        <div class="control-sliders">
+          <div class="control-row">
+            <label for="alphaSlider">Learning rate α</label>
+            <input id="alphaSlider" type="range" min="0.01" max="1.20" step="0.01" value="0.10">
+            <output id="alphaValue">0.10</output>
+          </div>
+          <div class="control-row">
+            <label for="speedSlider">Steps / sec</label>
+            <input id="speedSlider" type="range" min="1" max="60" step="1" value="14">
+            <output id="speedValue">14</output>
+          </div>
+        </div>
+
+        <div class="update-eq" id="updateEq">
+          <span class="tag">Updates</span>
+          <span>w ← w − α · ∂J/∂w</span>
+          <span>b ← b − α · ∂J/∂b</span>
+        </div>
+
+        <div class="alert" id="alertBox"></div>
+
+        <div class="canvas-wrap">
+          <canvas id="historyCanvas" aria-label="Cost history over gradient descent iterations"></canvas>
+        </div>
+
+        <div class="hint-row">
+          <span>Cost should generally fall each step. Too large an α can overshoot and diverge.</span>
+          <span id="convergenceHint">Gradient norm &lt; 1e-4 stops the run</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Companion visualization for linear regression and the squared-error cost function.</span>
+    <span>Formula: J(w,b) = (1 / 2m) Σ (w·x⁽ⁱ⁾ + b − y⁽ⁱ⁾)²</span>
+  </footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  // -------------------------------------------------------------------------
+  // Dataset definitions and state
+  // -------------------------------------------------------------------------
+  const DATASETS = {
+    noisy: {
+      label: "Noisy line",
+      x: [-2, -1, 0, 1, 2],
+      y: [-2.8, -1.1, 1.2, 2.8, 5.3]
+    },
+    outlier: {
+      label: "With outlier",
+      x: [-2, -1, 0, 1, 2],
+      y: [-2.6, -0.9, 1.1, 2.9, 8.6]
+    }
+  };
+
+  const HEAT_STOPS = [
+    [0.00, [8, 47, 73]],
+    [0.35, [14, 116, 144]],
+    [0.62, [99, 102, 241]],
+    [0.84, [245, 158, 11]],
+    [1.00, [244, 63, 94]]
+  ];
+
+  const state = {
+    datasetKey: "noisy",
+    x: [],
+    y: [],
+    m: 0,
+    wOpt: 0,
+    bOpt: 0,
+    jOpt: 0,
+    wMin: -2,
+    wMax: 6,
+    bMin: -9,
+    bMax: 12,
+    gridNx: 96,
+    gridNy: 96,
+    costGrid: null,
+    meshN: 22,
+    meshJ: null,
+    jMin: 0,
+    jMax: 1,
+    gridVersion: 0,
+    w: 0,
+    b: 0,
+    alpha: 0.10,
+    speed: 14,
+    iteration: 0,
+    path: [],
+    history: [],
+    playing: false,
+    status: "Ready",
+    diverged: false,
+    yaw: -0.72,
+    pitch: 0.92,
+    autoRotate: true,
+    dirtyData: true,
+    dirtyContour: true,
+    dirty3D: true,
+    dirtyHistory: true,
+    contourBase: null,
+    contourBaseKey: "",
+    stepAccumulator: 0
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  const dataCanvas = $("dataCanvas");
+  const contourCanvas = $("contourCanvas");
+  const surfaceCanvas = $("surfaceCanvas");
+  const historyCanvas = $("historyCanvas");
+
+  const wSlider = $("wSlider");
+  const bSlider = $("bSlider");
+  const alphaSlider = $("alphaSlider");
+  const speedSlider = $("speedSlider");
+  const contourTooltip = $("contourTooltip");
+  const alertBox = $("alertBox");
+  const rotateBtn = $("rotateBtn");
+  const playBtn = $("playBtn");
+  const statusBadge = $("statusBadge");
+
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const isNum = (v) => typeof v === "number" && Number.isFinite(v);
+
+  function fmt(v, d = 2) {
+    if (!isNum(v)) return "—";
+    if (Math.abs(v) < 1e-9) return (0).toFixed(d);
+    return v.toFixed(d);
+  }
+
+  function fmtCost(v) {
+    if (!isNum(v)) return "—";
+    if (Math.abs(v) < 0.0005) return "0.000";
+    if (Math.abs(v) >= 10000) return v.toExponential(2);
+    return v.toFixed(3);
+  }
+
+  // -------------------------------------------------------------------------
+  // Math: predictions, cost, gradients, OLS optimum
+  // -------------------------------------------------------------------------
+  function predictValue(x, w, b) {
+    return w * x + b;
+  }
+
+  function costOnly(x, y, w, b) {
+    const m = y.length;
+    let s = 0;
+    for (let i = 0; i < m; i++) {
+      const e = w * x[i] + b - y[i];
+      s += e * e;
+    }
+    return s / (2 * m);
+  }
+
+  function costAndGrad(x, y, w, b) {
+    const m = y.length;
+    let cost = 0;
+    let dw = 0;
+    let db = 0;
+    for (let i = 0; i < m; i++) {
+      const e = w * x[i] + b - y[i];
+      cost += e * e;
+      dw += e * x[i];
+      db += e;
+    }
+    return { cost: cost / (2 * m), dw: dw / m, db: db / m };
+  }
+
+  function olsOptimum(x, y) {
+    const m = x.length;
+    let mx = 0;
+    let my = 0;
+    for (let i = 0; i < m; i++) {
+      mx += x[i];
+      my += y[i];
+    }
+    mx /= m;
+    my /= m;
+
+    let num = 0;
+    let den = 0;
+    for (let i = 0; i < m; i++) {
+      const dx = x[i] - mx;
+      num += dx * (y[i] - my);
+      den += dx * dx;
+    }
+    const w = den === 0 ? 0 : num / den;
+    const b = my - w * mx;
+    return { w, b };
+  }
+
+  // -------------------------------------------------------------------------
+  // Color map for heatmap, contour, and 3D surface
+  // -------------------------------------------------------------------------
+  function colorAt(t) {
+    t = clamp(t, 0, 1);
+    for (let i = 1; i < HEAT_STOPS.length; i++) {
+      const [t0, c0] = HEAT_STOPS[i - 1];
+      const [t1, c1] = HEAT_STOPS[i];
+      if (t <= t1) {
+        const f = (t - t0) / (t1 - t0 || 1);
+        const r = Math.round(c0[0] + (c1[0] - c0[0]) * f);
+        const g = Math.round(c0[1] + (c1[1] - c0[1]) * f);
+        const b = Math.round(c0[2] + (c1[2] - c0[2]) * f);
+        return `rgb(${r}, ${g}, ${b})`;
+      }
+    }
+    const c = HEAT_STOPS[HEAT_STOPS.length - 1][1];
+    return `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
+  }
+
+  const HEAT_LUT = Array.from({ length: 128 }, (_, i) => colorAt(i / 127));
+  const heatColor = (t) => HEAT_LUT[Math.round(clamp(t, 0, 1) * 127)];
+
+  function normalizedCost(J) {
+    const span = state.jMax - state.jMin;
+    if (!isNum(span) || span <= 0) return 0;
+    return clamp((J - state.jMin) / span, 0, 1);
+  }
+
+  function heatNorm(J) {
+    return Math.sqrt(normalizedCost(J));
+  }
+
+  function zNorm(J) {
+    return Math.pow(normalizedCost(J), 0.5);
+  }
+
+  // -------------------------------------------------------------------------
+  // Canvas helpers
+  // -------------------------------------------------------------------------
+  function beginCanvas(canvas) {
+    const rect = canvas.getBoundingClientRect();
+    const W = Math.max(1, rect.width);
+    const H = Math.max(1, rect.height);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const pw = Math.round(W * dpr);
+    const ph = Math.round(H * dpr);
+
+    if (canvas.width !== pw || canvas.height !== ph) {
+      canvas.width = pw;
+      canvas.height = ph;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    return { ctx, W, H, dpr };
+  }
+
+  // -------------------------------------------------------------------------
+  // Nice axis ticks
+  // -------------------------------------------------------------------------
+  function niceStep(range, target = 5) {
+    if (!isNum(range) || range <= 0) return 1;
+    const raw = range / Math.max(1, target);
+    const pow = Math.pow(10, Math.floor(Math.log10(raw)));
+    const frac = raw / pow;
+    let nice;
+    if (frac <= 1) nice = 1;
+    else if (frac <= 2) nice = 2;
+    else if (frac <= 5) nice = 5;
+    else nice = 10;
+    return nice * pow;
+  }
+
+  function niceTicks(min, max, target = 5) {
+    const step = niceStep(max - min, target);
+    const start = Math.ceil(min / step - 1e-9) * step;
+    const ticks = [];
+    for (let v = start; v <= max + step * 0.25; v += step) {
+      ticks.push(Math.abs(v) < step * 1e-7 ? 0 : v);
+      if (ticks.length > 60) break;
+    }
+    const decimals = Math.max(0, Math.min(4, -Math.floor(Math.log10(step))));
+    return { ticks, step, decimals };
+  }
+
+  function tickLabel(v, decimals) {
+    if (Math.abs(v) < 1e-10) return "0";
+    return v.toFixed(decimals);
+  }
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, w * 0.5, h * 0.5);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+
+  // -------------------------------------------------------------------------
+  // Dataset setup and cost grid
+  // -------------------------------------------------------------------------
+  function buildDataset(key) {
+    const ds = DATASETS[key] || DATASETS.noisy;
+    state.datasetKey = key in DATASETS ? key : "noisy";
+    state.x = ds.x.slice();
+    state.y = ds.y.slice();
+    state.m = ds.x.length;
+
+    const opt = olsOptimum(state.x, state.y);
+    state.wOpt = opt.w;
+    state.bOpt = opt.b;
+    state.jOpt = costOnly(state.x, state.y, opt.w, opt.b);
+
+    state.wMin = Math.floor(state.wOpt - 4);
+    state.wMax = Math.ceil(state.wOpt + 4);
+    state.bMin = Math.floor(state.bOpt - 10);
+    state.bMax = Math.ceil(state.bOpt + 10);
+
+    buildCostGrid();
+    buildMesh();
+
+    state.alpha = 0.10;
+    state.speed = 14;
+    state.iteration = 0;
+    state.diverged = false;
+    state.playing = false;
+    state.status = "Ready";
+    state.stepAccumulator = 0;
+
+    // Start away from the optimum so the descent path is visible.
+    state.w = clamp(state.wOpt - 1.35, state.wMin, state.wMax);
+    state.b = clamp(state.bOpt + 5.4, state.bMin, state.bMax);
+
+    resetTrail();
+    updateDatasetButtons();
+    syncUI();
+    markAllDirty();
+  }
+
+  function buildCostGrid() {
+    const nx = state.gridNx;
+    const ny = state.gridNy;
+    const grid = new Array(ny);
+
+    let maxJ = state.jOpt;
+    for (let j = 0; j < ny; j++) {
+      const b = state.bMin + (state.bMax - state.bMin) * (j / (ny - 1));
+      const row = new Float64Array(nx);
+      for (let i = 0; i < nx; i++) {
+        const w = state.wMin + (state.wMax - state.wMin) * (i / (nx - 1));
+        const val = costOnly(state.x, state.y, w, b);
+        row[i] = val;
+        if (val > maxJ) maxJ = val;
+      }
+      grid[j] = row;
+    }
+
+    state.costGrid = grid;
+    state.jMin = state.jOpt;
+    state.jMax = maxJ > state.jMin ? maxJ : state.jMin + 1;
+    state.gridVersion++;
+    state.contourBaseKey = "";
+  }
+
+  function buildMesh() {
+    const n = state.meshN;
+    const arr = new Float64Array((n + 1) * (n + 1));
+    for (let j = 0; j <= n; j++) {
+      const b = state.bMin + (state.bMax - state.bMin) * (j / n);
+      for (let i = 0; i <= n; i++) {
+        const w = state.wMin + (state.wMax - state.wMin) * (i / n);
+        arr[j * (n + 1) + i] = costOnly(state.x, state.y, w, b);
+      }
+    }
+    state.meshJ = arr;
+  }
+
+  function updateDatasetButtons() {
+    document.querySelectorAll("[data-dataset]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.dataset === state.datasetKey);
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // Trail and UI synchronization
+  // -------------------------------------------------------------------------
+  function resetTrail() {
+    const j = costOnly(state.x, state.y, state.w, state.b);
+    state.iteration = 0;
+    state.path = [{ w: state.w, b: state.b, J: j }];
+    state.history = [j];
+    state.diverged = false;
+    state.playing = false;
+    state.status = "Ready";
+    state.stepAccumulator = 0;
+    markAllDirty();
+  }
+
+  function setParams(w, b, reset = true) {
+    state.playing = false;
+    state.w = clamp(w, state.wMin, state.wMax);
+    state.b = clamp(b, state.bMin, state.bMax);
+    if (reset) resetTrail();
+    syncUI();
+    markAllDirty();
+  }
+
+  function syncUI() {
+    const g = costAndGrad(state.x, state.y, state.w, state.b);
+
+    // Sliders
+    wSlider.min = state.wMin.toFixed(2);
+    wSlider.max = state.wMax.toFixed(2);
+    wSlider.value = clamp(state.w, state.wMin, state.wMax);
+    bSlider.min = state.bMin.toFixed(2);
+    bSlider.max = state.bMax.toFixed(2);
+    bSlider.value = clamp(state.b, state.bMin, state.bMax);
+
+    $("wValue").textContent = fmt(state.w, 2);
+    $("bValue").textContent = fmt(state.b, 2);
+    $("alphaValue").textContent = fmt(state.alpha, 2);
+    $("speedValue").textContent = String(Math.round(state.speed));
+
+    // Model equation
+    const sign = state.b >= 0 ? "+" : "−";
+    $("modelEq").textContent = `f(x) = ${fmt(state.w, 2)}x ${sign} ${fmt(Math.abs(state.b), 2)}`;
+
+    // Metrics
+    $("metricCost").textContent = fmtCost(g.cost);
+    $("metricDw").textContent = fmt(g.dw, 3);
+    $("metricDb").textContent = fmt(g.db, 3);
+    $("metricIter").textContent = String(state.iteration);
+
+    // Status pill
+    const clsMap = {
+      "Ready": "status-ready",
+      "Running": "status-running",
+      "Paused": "status-paused",
+      "Converged": "status-converged",
+      "Diverged": "status-diverged"
+    };
+    statusBadge.textContent = state.status;
+    statusBadge.className = `status-pill ${clsMap[state.status] || "status-ready"}`;
+
+    // Play button
+    playBtn.textContent = state.playing ? "⏸ Pause" : "▶ Play";
+    playBtn.classList.toggle("primary", true);
+
+    // Alerts
+    if (state.status === "Diverged") {
+      alertBox.classList.add("show");
+      alertBox.innerHTML = "<strong>Diverged:</strong> α is too large for this problem, so the updates overshoot the minimum and the cost grows. Try a smaller learning rate or reset the trail.";
+    } else {
+      alertBox.classList.remove("show");
+      alertBox.textContent = "";
+    }
+
+    // Hints
+    if (state.jOpt <= 1e-9) {
+      $("costHint").textContent = "This dataset has a perfect zero-cost line";
+    } else if (g.cost < state.jOpt * 1.05) {
+      $("costHint").textContent = "Very close to the minimum possible cost";
+    } else if (g.cost < state.jOpt * 3) {
+      $("costHint").textContent = "Getting close to a good fit";
+    } else {
+      $("costHint").textContent = "Lower cost = tighter residuals";
+    }
+
+    rotateBtn.classList.toggle("active", state.autoRotate);
+  }
+
+  function markAllDirty() {
+    state.dirtyData = true;
+    state.dirtyContour = true;
+    state.dirty3D = true;
+    state.dirtyHistory = true;
+  }
+
+  // -------------------------------------------------------------------------
+  // 1) DATA PLOT
+  // -------------------------------------------------------------------------
+  function getDataYDomain() {
+    const yMin = Math.min(...state.y);
+    const yMax = Math.max(...state.y);
+    const span = Math.max(0.5, yMax - yMin);
+    let lo = yMin - span * 0.45;
+    let hi = yMax + span * 0.45;
+
+    const xMin = Math.min(...state.x);
+    const xMax = Math.max(...state.x);
+    const p1 = predictValue(xMin, state.w, state.b);
+    const p2 = predictValue(xMax, state.w, state.b);
+
+    if (isNum(p1) && isNum(p2)) {
+      const tol = span * 2.8;
+      const pLo = Math.min(p1, p2);
+      const pHi = Math.max(p1, p2);
+      if (pHi > lo - tol && pLo < hi + tol) {
+        lo = Math.min(lo, pLo);
+        hi = Math.max(hi, pHi);
+        const pad = (hi - lo) * 0.08;
+        lo -= pad;
+        hi += pad;
+      }
+    }
+    if (!(hi > lo)) hi = lo + 1;
+    return { lo, hi };
+  }
+
+  function drawData() {
+    const { ctx, W, H } = beginCanvas(dataCanvas);
+    const L = 52;
+    const R = 18;
+    const T = 18;
+    const B = 40;
+    const plotW = W - L - R;
+    const plotH = H - T - B;
+    if (plotW <= 10 || plotH <= 10) return;
+
+    const xMin = Math.min(...state.x);
+    const xMax = Math.max(...state.x);
+    const xSpan = Math.max(1, xMax - xMin);
+    const xLo = xMin - xSpan * 0.18;
+    const xHi = xMax + xSpan * 0.18;
+
+    const { lo: yLo, hi: yHi } = getDataYDomain();
+
+    const xMap = (x) => L + ((x - xLo) / (xHi - xLo)) * plotW;
+    const yMap = (y) => T + plotH - ((y - yLo) / (yHi - yLo)) * plotH;
+
+    // Plot background
+    ctx.save();
+    roundRectPath(ctx, L, T, plotW, plotH, 10);
+    ctx.fillStyle = "rgba(5, 11, 23, 0.55)";
+    ctx.fill();
+    ctx.clip();
+
+    // Subtle gradient behind data
+    const bgGrad = ctx.createLinearGradient(L, T, L + plotW, T + plotH);
+    bgGrad.addColorStop(0, "rgba(34, 211, 238, 0.035)");
+    bgGrad.addColorStop(1, "rgba(167, 139, 250, 0.035)");
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(L, T, plotW, plotH);
+
+    // Grid lines
+    const xTicks = niceTicks(xLo, xHi, 5);
+    const yTicks = niceTicks(yLo, yHi, 5);
+
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.09)";
+    xTicks.ticks.forEach((t) => {
+      const px = xMap(t);
+      ctx.beginPath();
+      ctx.moveTo(px, T);
+      ctx.lineTo(px, T + plotH);
+      ctx.stroke();
+    });
+    yTicks.ticks.forEach((t) => {
+      const py = yMap(t);
+      ctx.beginPath();
+      ctx.moveTo(L, py);
+      ctx.lineTo(L + plotW, py);
+      ctx.stroke();
+    });
+
+    // Residuals (drawn under the line and points)
+    for (let i = 0; i < state.m; i++) {
+      const x = state.x[i];
+      const yTrue = state.y[i];
+      const yHat = predictValue(x, state.w, state.b);
+      const px = xMap(x);
+      const pTrue = yMap(yTrue);
+      const pHat = yMap(yHat);
+
+      if (isNum(pHat)) {
+        ctx.strokeStyle = "rgba(251, 146, 60, 0.72)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(px, pTrue);
+        ctx.lineTo(px, pHat);
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(251, 146, 60, 0.9)";
+        ctx.beginPath();
+        ctx.arc(px, pHat, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Current regression line
+    const yAtLo = predictValue(xLo, state.w, state.b);
+    const yAtHi = predictValue(xHi, state.w, state.b);
+    if (isNum(yAtLo) && isNum(yAtHi)) {
+      ctx.save();
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 3;
+      ctx.shadowColor = "rgba(251, 191, 36, 0.65)";
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.moveTo(xMap(xLo), yMap(yAtLo));
+      ctx.lineTo(xMap(xHi), yMap(yAtHi));
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Scatter points
+    for (let i = 0; i < state.m; i++) {
+      const px = xMap(state.x[i]);
+      const py = yMap(state.y[i]);
+      ctx.save();
+      ctx.shadowColor = "rgba(56, 189, 248, 0.75)";
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.arc(px, py, 5.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle = "#e0f2fe";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(px, py, 5.2, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Plot border
+    ctx.save();
+    roundRectPath(ctx, L, T, plotW, plotH, 10);
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+
+    // X ticks and labels
+    ctx.fillStyle = "#8293ab";
+    ctx.font = "11px ui-sans-serif, system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    xTicks.ticks.forEach((t) => {
+      const px = xMap(t);
+      if (px < L - 1 || px > L + plotW + 1) return;
+      ctx.fillText(tickLabel(t, xTicks.decimals), px, T + plotH + 7);
+    });
+
+    // Y ticks and labels
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    yTicks.ticks.forEach((t) => {
+      const py = yMap(t);
+      if (py < T - 1 || py > T + plotH + 1) return;
+      ctx.fillText(tickLabel(t, yTicks.decimals), L - 9, py);
+    });
+
+    // Axis titles
+    ctx.fillStyle = "#9fb1c9";
+    ctx.font = "600 11.5px ui-sans-serif, system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    ctx.fillText("feature x", L + plotW / 2, H - 5);
+
+    ctx.save();
+    ctx.translate(15, T + plotH / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("target y", 0, 0);
+    ctx.restore();
+
+    // Legend inside plot (top-right)
+    const legendX = L + plotW - 132;
+    const legendY = T + 12;
+    if (plotW > 250) {
+      ctx.save();
+      roundRectPath(ctx, legendX - 8, legendY - 8, 126, 30, 8);
+      ctx.fillStyle = "rgba(2, 6, 23, 0.58)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+      ctx.stroke();
+
+      ctx.font = "10.5px ui-sans-serif, system-ui, sans-serif";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.arc(legendX + 2, legendY + 7, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillText("training data", legendX + 12, legendY + 7);
+
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(legendX + 82, legendY + 7);
+      ctx.lineTo(legendX + 104, legendY + 7);
+      ctx.stroke();
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillText("fit", legendX + 108, legendY + 7);
+      ctx.restore();
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // 2) CONTOUR PLOT
+  // -------------------------------------------------------------------------
+  function contourPlotRect(W, H) {
+    const L = 56;
+    const R = 18;
+    const T = 18;
+    const B = 42;
+    return { x: L, y: T, w: W - L - R, h: H - T - B };
+  }
+
+  function contourParamToPixel(W, H, w, b) {
+    const p = contourPlotRect(W, H);
+    const px = p.x + ((w - state.wMin) / (state.wMax - state.wMin)) * p.w;
+    const py = p.y + p.h - ((b - state.bMin) / (state.bMax - state.bMin)) * p.h;
+    return { x: px, y: py };
+  }
+
+  function contourPixelToParam(W, H, px, py) {
+    const p = contourPlotRect(W, H);
+    const u = clamp((px - p.x) / p.w, 0, 1);
+    const v = clamp(1 - (py - p.y) / p.h, 0, 1);
+    return {
+      w: state.wMin + u * (state.wMax - state.wMin),
+      b: state.bMin + v * (state.bMax - state.bMin)
+    };
+  }
+
+  function marchingSegments(grid, nx, ny, level) {
+    const segments = [];
+    for (let j = 0; j < ny - 1; j++) {
+      const r0 = grid[j];
+      const r1 = grid[j + 1];
+      for (let i = 0; i < nx - 1; i++) {
+        const v00 = r0[i];
+        const v10 = r0[i + 1];
+        const v11 = r1[i + 1];
+        const v01 = r1[i];
+
+        const pts = [];
+
+        // bottom edge: (i,j) -> (i+1,j)
+        if ((v00 < level) !== (v10 < level)) {
+          const t = (level - v00) / (v10 - v00);
+          pts.push([i + t, j]);
+        }
+        // right edge: (i+1,j) -> (i+1,j+1)
+        if ((v10 < level) !== (v11 < level)) {
+          const t = (level - v10) / (v11 - v10);
+          pts.push([i + 1, j + t]);
+        }
+        // top edge: (i+1,j+1) -> (i,j+1)
+        if ((v11 < level) !== (v01 < level)) {
+          const t = (level - v11) / (v01 - v11);
+          pts.push([i + 1 - t, j + 1]);
+        }
+        // left edge: (i,j+1) -> (i,j)
+        if ((v01 < level) !== (v00 < level)) {
+          const t = (level - v01) / (v00 - v01);
+          pts.push([i, j + 1 - t]);
+        }
+
+        if (pts.length === 2) {
+          segments.push([pts[0], pts[1]]);
+        } else if (pts.length === 4) {
+          segments.push([pts[0], pts[1]]);
+          segments.push([pts[2], pts[3]]);
+        }
+      }
+    }
+    return segments;
+  }
+
+  function buildContourBase(W, H, dpr) {
+    const base = document.createElement("canvas");
+    base.width = Math.round(W * dpr);
+    base.height = Math.round(H * dpr);
+    const ctx = base.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const p = contourPlotRect(W, H);
+    if (p.w <= 10 || p.h <= 10) {
+      state.contourBase = base;
+      return;
+    }
+
+    const nx = state.gridNx;
+    const ny = state.gridNy;
+    const grid = state.costGrid;
+
+    // Heatmap fill
+    const cw = p.w / (nx - 1);
+    const ch = p.h / (ny - 1);
+    for (let j = 0; j < ny - 1; j++) {
+      const y = p.y + p.h - (j + 1) * ch;
+      for (let i = 0; i < nx - 1; i++) {
+        const x = p.x + i * cw;
+        const val = (grid[j][i] + grid[j][i + 1] + grid[j + 1][i] + grid[j + 1][i + 1]) / 4;
+        ctx.fillStyle = heatColor(heatNorm(val));
+        ctx.fillRect(x, y, cw + 1.1, ch + 1.1);
+      }
+    }
+
+    // Soft basin glow near minimum
+    const minPos = contourParamToPixel(W, H, state.wOpt, state.bOpt);
+    const glow = ctx.createRadialGradient(minPos.x, minPos.y, 2, minPos.x, minPos.y, Math.max(70, p.w * 0.25));
+    glow.addColorStop(0, "rgba(45, 212, 191, 0.23)");
+    glow.addColorStop(1, "rgba(45, 212, 191, 0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(p.x, p.y, p.w, p.h);
+
+    // Contour level sets
+    const levelsCount = 12;
+    for (let k = 1; k <= levelsCount; k++) {
+      const frac = Math.pow(k / levelsCount, 2);
+      const level = state.jMin + (state.jMax - state.jMin) * frac;
+      if (level <= state.jMin || level >= state.jMax) continue;
+
+      const segments = marchingSegments(grid, nx, ny, level);
+      const major = k % 3 === 0;
+      ctx.strokeStyle = major ? "rgba(226, 232, 240, 0.52)" : "rgba(226, 232, 240, 0.22)";
+      ctx.lineWidth = major ? 1.35 : 0.85;
+      ctx.beginPath();
+
+      const mapX = (gi) => p.x + (gi / (nx - 1)) * p.w;
+      const mapY = (gj) => p.y + p.h - (gj / (ny - 1)) * p.h;
+
+      for (const seg of segments) {
+        ctx.moveTo(mapX(seg[0][0]), mapY(seg[0][1]));
+        ctx.lineTo(mapX(seg[1][0]), mapY(seg[1][1]));
+      }
+      ctx.stroke();
+    }
+
+    // Minimum marker
+    ctx.save();
+    ctx.translate(minPos.x, minPos.y);
+    ctx.strokeStyle = "rgba(52, 211, 153, 0.95)";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(0, 0, 5.2, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-9, 0);
+    ctx.lineTo(9, 0);
+    ctx.moveTo(0, -9);
+    ctx.lineTo(0, 9);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = "rgba(167, 243, 208, 0.86)";
+    ctx.font = "10px ui-sans-serif, system-ui, sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "bottom";
+    ctx.fillText("min", minPos.x + 9, minPos.y - 8);
+
+    // Plot border
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.26)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(p.x, p.y, p.w, p.h);
+
+    // Ticks and labels
+    const wTicks = niceTicks(state.wMin, state.wMax, 5);
+    const bTicks = niceTicks(state.bMin, state.bMax, 5);
+
+    ctx.font = "11px ui-sans-serif, system-ui, sans-serif";
+    ctx.fillStyle = "#8798b0";
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    wTicks.ticks.forEach((t) => {
+      const px = p.x + ((t - state.wMin) / (state.wMax - state.wMin)) * p.w;
+      if (px < p.x - 1 || px > p.x + p.w + 1) return;
+      ctx.beginPath();
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.4)";
+      ctx.moveTo(px, p.y + p.h);
+      ctx.lineTo(px, p.y + p.h + 4);
+      ctx.stroke();
+      ctx.fillText(tickLabel(t, wTicks.decimals), px, p.y + p.h + 7);
+    });
+
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    bTicks.ticks.forEach((t) => {
+      const py = p.y + p.h - ((t - state.bMin) / (state.bMax - state.bMin)) * p.h;
+      if (py < p.y - 1 || py > p.y + p.h + 1) return;
+      ctx.beginPath();
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.4)";
+      ctx.moveTo(p.x - 4, py);
+      ctx.lineTo(p.x, py);
+      ctx.stroke();
+      ctx.fillText(tickLabel(t, bTicks.decimals), p.x - 8, py);
+    });
+
+    // Axis titles
+    ctx.fillStyle = "#a7b6cb";
+    ctx.font = "600 11.5px ui-sans-serif, system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    ctx.fillText("w  (slope →)", p.x + p.w / 2, H - 5);
+
+    ctx.save();
+    ctx.translate(16, p.y + p.h / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("b  (intercept ↑)", 0, 0);
+    ctx.restore();
+
+    state.contourBase = base;
+  }
+
+  function drawContourOverlay(ctx, W, H) {
+    const p = contourPlotRect(W, H);
+    if (p.w <= 10 || p.h <= 10) return;
+
+    // Descent path
+    if (state.path.length > 1) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(p.x, p.y, p.w, p.h);
+      ctx.clip();
+
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+
+      // Soft wide glow path
+      ctx.strokeStyle = "rgba(251, 191, 36, 0.18)";
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      let started = false;
+      for (const pt of state.path) {
+        const pos = contourParamToPixel(W, H, pt.w, pt.b);
+        if (!isNum(pos.x) || !isNum(pos.y)) continue;
+        if (!started) {
+          ctx.moveTo(pos.x, pos.y);
+          started = true;
+        } else {
+          ctx.lineTo(pos.x, pos.y);
+        }
+      }
+      ctx.stroke();
+
+      // Main path
+      ctx.strokeStyle = "rgba(251, 191, 36, 0.9)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      started = false;
+      for (const pt of state.path) {
+        const pos = contourParamToPixel(W, H, pt.w, pt.b);
+        if (!isNum(pos.x) || !isNum(pos.y)) continue;
+        if (!started) {
+          ctx.moveTo(pos.x, pos.y);
+          started = true;
+        } else {
+          ctx.lineTo(pos.x, pos.y);
+        }
+      }
+      ctx.stroke();
+
+      // Start marker
+      const start = state.path[0];
+      const sp = contourParamToPixel(W, H, start.w, start.b);
+      ctx.fillStyle = "rgba(251, 191, 36, 0.28)";
+      ctx.strokeStyle = "rgba(251, 191, 36, 0.92)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Small dots along intermediate points for larger trails
+      ctx.fillStyle = "rgba(255, 247, 237, 0.85)";
+      const stride = Math.max(1, Math.floor(state.path.length / 60));
+      for (let i = 1; i < state.path.length - 1; i += stride) {
+        const pt = state.path[i];
+        const pos = contourParamToPixel(W, H, pt.w, pt.b);
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    // Negative gradient direction arrow at the current point
+    const g = costAndGrad(state.x, state.y, state.w, state.b);
+    const cur = contourParamToPixel(W, H, state.w, state.b);
+    const gradScaleX = p.w / (state.wMax - state.wMin);
+    const gradScaleY = p.h / (state.bMax - state.bMin);
+    let vx = -g.dw * gradScaleX;
+    let vy = g.db * gradScaleY;
+    const mag = Math.hypot(vx, vy);
+    if (mag > 1e-8 && !state.diverged) {
+      const arrowLen = 34;
+      const ux = vx / mag;
+      const uy = vy / mag;
+      const ex = cur.x + ux * arrowLen;
+      const ey = cur.y + uy * arrowLen;
+
+      if (ex > p.x && ex < p.x + p.w && ey > p.y && ey < p.y + p.h) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(248, 250, 252, 0.72)";
+        ctx.fillStyle = "rgba(248, 250, 252, 0.72)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(cur.x, cur.y);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+
+        const ang = Math.atan2(uy, ux);
+        ctx.beginPath();
+        ctx.moveTo(ex, ey);
+        ctx.lineTo(ex - 7 * Math.cos(ang - 0.45), ey - 7 * Math.sin(ang - 0.45));
+        ctx.lineTo(ex - 7 * Math.cos(ang + 0.45), ey - 7 * Math.sin(ang + 0.45));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // Current point
+    ctx.save();
+    ctx.shadowColor = "rgba(251, 191, 36, 0.95)";
+    ctx.shadowBlur = 22;
+    ctx.fillStyle = "#fff7ed";
+    ctx.beginPath();
+    ctx.arc(cur.x, cur.y, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.strokeStyle = "#fbbf24";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(cur.x, cur.y, 6, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Tiny current-cost label near point
+    ctx.font = "10.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+    ctx.fillStyle = "rgba(255, 247, 237, 0.95)";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "bottom";
+    const label = `J=${fmtCost(g.cost)}`;
+    const labelX = clamp(cur.x + 10, p.x + 4, p.x + p.w - 70);
+    const labelY = clamp(cur.y - 9, p.y + 16, p.y + p.h - 4);
+    ctx.fillText(label, labelX, labelY);
+  }
+
+  function drawContour() {
+    const { ctx, W, H, dpr } = beginCanvas(contourCanvas);
+    const key = `${state.datasetKey}|${state.gridVersion}|${W.toFixed(1)}|${H.toFixed(1)}|${dpr}`;
+    if (state.contourBaseKey !== key || !state.contourBase) {
+      buildContourBase(W, H, dpr);
+      state.contourBaseKey = key;
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, contourCanvas.width, contourCanvas.height);
+    if (state.contourBase) ctx.drawImage(state.contourBase, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawContourOverlay(ctx, W, H);
+  }
+
+  // -------------------------------------------------------------------------
+  // 3) 3D SURFACE
+  // -------------------------------------------------------------------------
+  function surfaceProjector(W, H) {
+    const yaw = state.yaw;
+    const pitch = state.pitch;
+    const cy = Math.cos(yaw);
+    const sy = Math.sin(yaw);
+    const cp = Math.cos(pitch);
+    const sp = Math.sin(pitch);
+    const scale = Math.min(W / 3.45, H / 3.55);
+    const ox = W * 0.5;
+    const oy = H * 0.58;
+
+    return function projectXYZ(x, y, z) {
+      const X = x * cy - y * sy;
+      const Y = x * sy + y * cy;
+      const sx = ox + X * scale;
+      const sy2 = oy + (Y * sp - z * cp) * scale;
+      const depth = Y * cp - z * sp;
+      return { x: sx, y: sy2, depth };
+    };
+  }
+
+  function paramToNormalized(w, b, J) {
+    const nx = ((w - state.wMin) / (state.wMax - state.wMin)) * 2 - 1;
+    const ny = ((b - state.bMin) / (state.bMax - state.bMin)) * 2 - 1;
+    const nz = zNorm(J);
+    return { x: nx, y: ny, z: nz };
+  }
+
+  function draw3D() {
+    const { ctx, W, H } = beginCanvas(surfaceCanvas);
+    const projectXYZ = surfaceProjector(W, H);
+
+    // Faint base plane frame
+    ctx.save();
+    const corners = [
+      [-1, -1, 0],
+      [1, -1, 0],
+      [1, 1, 0],
+      [-1, 1, 0]
+    ].map(([x, y, z]) => projectXYZ(x, y, z));
+
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(corners[0].x, corners[0].y);
+    for (let i = 1; i < corners.length; i++) ctx.lineTo(corners[i].x, corners[i].y);
+    ctx.closePath();
+    ctx.stroke();
+
+    // Faint base grid
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.08)";
+    ctx.lineWidth = 0.8;
+    for (let i = -1; i <= 1; i += 0.5) {
+      const a = projectXYZ(i, -1, 0);
+      const b = projectXYZ(i, 1, 0);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+
+      const c = projectXYZ(-1, i, 0);
+      const d = projectXYZ(1, i, 0);
+      ctx.beginPath();
+      ctx.moveTo(c.x, c.y);
+      ctx.lineTo(d.x, d.y);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Build quads
+    const n = state.meshN;
+    const mesh = state.meshJ;
+    const stride = n + 1;
+    const quads = [];
+
+    for (let j = 0; j < n; j++) {
+      const b0 = state.bMin + (state.bMax - state.bMin) * (j / n);
+      const b1 = state.bMin + (state.bMax - state.bMin) * ((j + 1) / n);
+      for (let i = 0; i < n; i++) {
+        const w0 = state.wMin + (state.wMax - state.wMin) * (i / n);
+        const w1 = state.wMin + (state.wMax - state.wMin) * ((i + 1) / n);
+
+        const j00 = mesh[j * stride + i];
+        const j10 = mesh[j * stride + i + 1];
+        const j11 = mesh[(j + 1) * stride + i + 1];
+        const j01 = mesh[(j + 1) * stride + i];
+
+        const p00 = paramToNormalized(w0, b0, j00);
+        const p10 = paramToNormalized(w1, b0, j10);
+        const p11 = paramToNormalized(w1, b1, j11);
+        const p01 = paramToNormalized(w0, b1, j01);
+
+        const q00 = projectXYZ(p00.x, p00.y, p00.z);
+        const q10 = projectXYZ(p10.x, p10.y, p10.z);
+        const q11 = projectXYZ(p11.x, p11.y, p11.z);
+        const q01 = projectXYZ(p01.x, p01.y, p01.z);
+
+        const avgJ = (j00 + j10 + j11 + j01) / 4;
+        const depth = (q00.depth + q10.depth + q11.depth + q01.depth) / 4;
+
+        quads.push({
+          pts: [q00, q10, q11, q01],
+          depth,
+          color: heatColor(heatNorm(avgJ)),
+          alpha: 0.93
+        });
+      }
+    }
+
+    // Painter's algorithm: far quads first
+    quads.sort((a, b) => b.depth - a.depth);
+
+    ctx.save();
+    ctx.lineJoin = "round";
+    for (const q of quads) {
+      ctx.beginPath();
+      ctx.moveTo(q.pts[0].x, q.pts[0].y);
+      ctx.lineTo(q.pts[1].x, q.pts[1].y);
+      ctx.lineTo(q.pts[2].x, q.pts[2].y);
+      ctx.lineTo(q.pts[3].x, q.pts[3].y);
+      ctx.closePath();
+      ctx.globalAlpha = q.alpha;
+      ctx.fillStyle = q.color;
+      ctx.fill();
+      ctx.globalAlpha = 0.22;
+      ctx.strokeStyle = "#030712";
+      ctx.lineWidth = 0.55;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Project current point and path
+    const curNorm = paramToNormalized(state.w, state.b, costOnly(state.x, state.y, state.w, state.b));
+    const curProj = projectXYZ(curNorm.x, curNorm.y, curNorm.z);
+
+    // Trail
+    if (state.path.length > 1) {
+      ctx.save();
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "rgba(251, 191, 36, 0.72)";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      let started = false;
+      for (const pt of state.path) {
+        const norm = paramToNormalized(pt.w, pt.b, pt.J);
+        const pos = projectXYZ(norm.x, norm.y, norm.z);
+        if (!isFinite(pos.x) || !isFinite(pos.y)) continue;
+        if (!started) {
+          ctx.moveTo(pos.x, pos.y);
+          started = true;
+        } else {
+          ctx.lineTo(pos.x, pos.y);
+        }
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Stem from base plane up to the point
+    ctx.save();
+    ctx.strokeStyle = "rgba(255, 247, 237, 0.36)";
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([3, 4]);
+    const base = projectXYZ(curNorm.x, curNorm.y, 0);
+    ctx.beginPath();
+    ctx.moveTo(base.x, base.y);
+    ctx.lineTo(curProj.x, curProj.y);
+    ctx.stroke();
+    ctx.restore();
+
+    // Current point glow
+    ctx.save();
+    ctx.shadowColor = "rgba(251, 191, 36, 0.95)";
+    ctx.shadowBlur = 20;
+    ctx.fillStyle = "#fff7ed";
+    ctx.beginPath();
+    ctx.arc(curProj.x, curProj.y, 5.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = "#fbbf24";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(curProj.x, curProj.y, 5.2, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Axis labels
+    ctx.save();
+    ctx.fillStyle = "rgba(203, 213, 225, 0.86)";
+    ctx.font = "600 12px ui-sans-serif, system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    const wLabel = projectXYZ(1.18, -1.0, 0);
+    ctx.fillText("w", wLabel.x, wLabel.y);
+
+    const bLabel = projectXYZ(-1.0, 1.18, 0);
+    ctx.fillText("b", bLabel.x, bLabel.y);
+
+    // Vertical J-axis at the left base corner
+    const jBase = projectXYZ(-1.08, -1.08, 0);
+    const jTop = projectXYZ(-1.08, -1.08, 1.06);
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.42)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(jBase.x, jBase.y);
+    ctx.lineTo(jTop.x, jTop.y);
+    ctx.stroke();
+
+    ctx.fillStyle = "rgba(203, 213, 225, 0.9)";
+    ctx.fillText("J", jTop.x, jTop.y - 9);
+    ctx.restore();
+
+    // Small note in corner
+    ctx.save();
+    ctx.fillStyle = "rgba(148, 163, 184, 0.8)";
+    ctx.font = "10.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillText(`J = ${fmtCost(costOnly(state.x, state.y, state.w, state.b))}`, 12, 10);
+    ctx.restore();
+  }
+
+  // -------------------------------------------------------------------------
+  // 4) COST HISTORY CHART
+  // -------------------------------------------------------------------------
+  function drawHistory() {
+    const { ctx, W, H } = beginCanvas(historyCanvas);
+    const hist = state.history;
+    if (!hist.length) return;
+
+    const L = 58;
+    const R = 16;
+    const T = 14;
+    const B = 24;
+    const plotW = W - L - R;
+    const plotH = H - T - B;
+    if (plotW <= 10 || plotH <= 10) return;
+
+    let lo = Math.min(...hist);
+    let hi = Math.max(...hist);
+    if (!isNum(lo) || !isNum(hi)) return;
+    if (hi - lo < 1e-9) {
+      const pad = Math.max(1e-6, Math.abs(hi) * 0.15 + 0.02);
+      lo -= pad;
+      hi += pad;
+    } else {
+      const pad = (hi - lo) * 0.16;
+      lo -= pad;
+      hi += pad;
+    }
+    // Cost is non-negative for squared error; do not show a negative axis bound.
+    if (Math.min(...hist) >= 0) lo = Math.max(0, lo);
+
+    const lastIndex = hist.length - 1;
+    const xMax = Math.max(1, lastIndex);
+    const xMap = (i) => L + (i / xMax) * plotW;
+    const yMap = (v) => T + plotH - ((v - lo) / (hi - lo)) * plotH;
+
+    // Background
+    roundRectPath(ctx, L, T, plotW, plotH, 9);
+    ctx.fillStyle = "rgba(5, 11, 23, 0.55)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.18)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Horizontal grid
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.1)";
+    for (let k = 0; k <= 3; k++) {
+      const py = T + (plotH * k) / 3;
+      ctx.beginPath();
+      ctx.moveTo(L, py);
+      ctx.lineTo(L + plotW, py);
+      ctx.stroke();
+    }
+
+    // Decimate for drawing
+    const samples = [];
+    if (hist.length <= 500) {
+      for (let i = 0; i < hist.length; i++) samples.push([i, hist[i]]);
+    } else {
+      const step = (hist.length - 1) / 499;
+      for (let t = 0; t < 500; t++) {
+        const idx = Math.round(t * step);
+        samples.push([idx, hist[idx]]);
+      }
+    }
+
+    // Area fill
+    const grad = ctx.createLinearGradient(0, T, 0, T + plotH);
+    grad.addColorStop(0, "rgba(34, 211, 238, 0.28)");
+    grad.addColorStop(1, "rgba(34, 211, 238, 0.015)");
+    ctx.beginPath();
+    ctx.moveTo(xMap(samples[0][0]), T + plotH);
+    for (const [idx, val] of samples) {
+      ctx.lineTo(xMap(idx), yMap(val));
+    }
+    ctx.lineTo(xMap(samples[samples.length - 1][0]), T + plotH);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Line
+    ctx.strokeStyle = "#22d3ee";
+    ctx.lineWidth = 2.2;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    samples.forEach(([idx, val], i) => {
+      const px = xMap(idx);
+      const py = yMap(val);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+
+    // Last point
+    const lastVal = hist[lastIndex];
+    const lx = xMap(lastIndex);
+    const ly = yMap(lastVal);
+    ctx.save();
+    ctx.shadowColor = "rgba(34, 211, 238, 0.9)";
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = "#ecfeff";
+    ctx.beginPath();
+    ctx.arc(lx, ly, 3.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Axis labels and ticks
+    ctx.fillStyle = "#7f90a8";
+    ctx.font = "10.5px ui-sans-serif, system-ui, sans-serif";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillText(fmtCost(hi), L - 8, T + 4);
+    ctx.fillText(fmtCost(lo), L - 8, T + plotH - 2);
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillText("0", L, T + plotH + 5);
+
+    ctx.textAlign = "right";
+    ctx.fillText(`iter ${lastIndex}`, L + plotW, T + plotH + 5);
+
+    ctx.fillStyle = "#9fb1c9";
+    ctx.font = "600 10.5px ui-sans-serif, system-ui, sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "bottom";
+    ctx.fillText("Cost history", L, T - 1);
+  }
+
+  // -------------------------------------------------------------------------
+  // Gradient descent step
+  // -------------------------------------------------------------------------
+  function stepGD() {
+    if (state.diverged || state.status === "Converged") return;
+
+    const g = costAndGrad(state.x, state.y, state.w, state.b);
+
+    // If gradient is already tiny, mark converged.
+    if (Math.hypot(g.dw, g.db) < 1e-4) {
+      state.status = "Converged";
+      state.playing = false;
+      return;
+    }
+
+    const nw = state.w - state.alpha * g.dw;
+    const nb = state.b - state.alpha * g.db;
+
+    if (!isNum(nw) || !isNum(nb)) {
+      state.diverged = true;
+      state.status = "Diverged";
+      state.playing = false;
+      return;
+    }
+
+    const nJ = costOnly(state.x, state.y, nw, nb);
+    const rangeW = state.wMax - state.wMin;
+    const rangeB = state.bMax - state.bMin;
+    const exploded =
+      !isNum(nJ) ||
+      Math.abs(nw - state.wOpt) > rangeW * 20 ||
+      Math.abs(nb - state.bOpt) > rangeB * 20 ||
+      nJ > 1e9;
+
+    if (exploded) {
+      state.diverged = true;
+      state.status = "Diverged";
+      state.playing = false;
+      return;
+    }
+
+    state.w = nw;
+    state.b = nb;
+    state.iteration += 1;
+
+    state.path.push({ w: nw, b: nb, J: nJ });
+    state.history.push(nJ);
+
+    // Keep memory bounded if someone lets it run for a very long time.
+    if (state.path.length > 4000) {
+      state.path.splice(1, 1000);
+    }
+    if (state.history.length > 4000) {
+      state.history.splice(0, 1000);
+    }
+
+    const gNew = costAndGrad(state.x, state.y, state.w, state.b);
+    if (Math.hypot(gNew.dw, gNew.db) < 1e-4) {
+      state.status = "Converged";
+      state.playing = false;
+    } else {
+      state.status = state.playing ? "Running" : "Paused";
+    }
+
+    state.dirtyData = true;
+    state.dirtyContour = true;
+    state.dirty3D = true;
+    state.dirtyHistory = true;
+  }
+
+  // -------------------------------------------------------------------------
+  // Render loop
+  // -------------------------------------------------------------------------
+  let lastTime = performance.now();
+
+  function renderDirty() {
+    if (state.dirtyData) {
+      drawData();
+      state.dirtyData = false;
+    }
+    if (state.dirtyContour) {
+      drawContour();
+      state.dirtyContour = false;
+    }
+    if (state.dirty3D) {
+      draw3D();
+      state.dirty3D = false;
+    }
+    if (state.dirtyHistory) {
+      drawHistory();
+      state.dirtyHistory = false;
+    }
+  }
+
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+
+    if (state.playing && !state.diverged) {
+      state.stepAccumulator += dt * state.speed;
+      let steps = Math.min(60, Math.floor(state.stepAccumulator));
+      if (steps > 0) {
+        state.stepAccumulator -= steps;
+        for (let i = 0; i < steps && state.playing && !state.diverged; i++) {
+          stepGD();
+        }
+        syncUI();
+      }
+    }
+
+    if (state.autoRotate && !drag.active) {
+      state.yaw += dt * 0.22;
+      state.dirty3D = true;
+    }
+
+    renderDirty();
+    requestAnimationFrame(loop);
+  }
+
+  // -------------------------------------------------------------------------
+  // Interactions: sliders, presets, datasets, buttons
+  // -------------------------------------------------------------------------
+  function stopPlaying() {
+    state.playing = false;
+  }
+
+  wSlider.addEventListener("input", () => {
+    stopPlaying();
+    state.w = Number(wSlider.value);
+    resetTrail();
+    syncUI();
+    markAllDirty();
+  });
+
+  bSlider.addEventListener("input", () => {
+    stopPlaying();
+    state.b = Number(bSlider.value);
+    resetTrail();
+    syncUI();
+    markAllDirty();
+  });
+
+  alphaSlider.addEventListener("input", () => {
+    state.alpha = Number(alphaSlider.value);
+    syncUI();
+  });
+
+  speedSlider.addEventListener("input", () => {
+    state.speed = Number(speedSlider.value);
+    syncUI();
+  });
+
+  document.querySelectorAll("[data-dataset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      buildDataset(btn.dataset.dataset);
+    });
+  });
+
+  function meanY() {
+    return state.y.reduce((a, b) => a + b, 0) / state.y.length;
+  }
+
+  const presets = {
+    bad: () => ({ w: state.wOpt - 2.1, b: state.bOpt + 8.5 }),
+    flat: () => ({ w: 0, b: meanY() }),
+    near: () => ({ w: state.wOpt + 0.65, b: state.bOpt - 2.8 }),
+    best: () => ({ w: state.wOpt, b: state.bOpt })
+  };
+
+  document.querySelectorAll("[data-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const p = presets[btn.dataset.preset];
+      if (!p) return;
+      const { w, b } = p();
+      setParams(w, b, true);
+    });
+  });
+
+  playBtn.addEventListener("click", () => {
+    if (state.diverged || state.status === "Converged") {
+      resetTrail();
+    }
+    state.playing = !state.playing;
+    state.status = state.playing ? "Running" : "Paused";
+    state.stepAccumulator = 0;
+    syncUI();
+  });
+
+  $("stepBtn").addEventListener("click", () => {
+    if (state.diverged) return;
+    state.playing = false;
+    stepGD();
+    if (state.status === "Running") state.status = "Paused";
+    syncUI();
+  });
+
+  $("resetBtn").addEventListener("click", () => {
+    resetTrail();
+    syncUI();
+  });
+
+  rotateBtn.addEventListener("click", () => {
+    state.autoRotate = !state.autoRotate;
+    syncUI();
+    state.dirty3D = true;
+  });
+
+  // -------------------------------------------------------------------------
+  // Contour hover tooltip and click-to-jump
+  // -------------------------------------------------------------------------
+  function contourEventInfo(e) {
+    const rect = contourCanvas.getBoundingClientRect();
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    const p = contourPlotRect(rect.width, rect.height);
+    const inside = px >= p.x && px <= p.x + p.w && py >= p.y && py <= p.y + p.h;
+    const param = contourPixelToParam(rect.width, rect.height, px, py);
+    return { px, py, w: param.w, b: param.b, inside };
+  }
+
+  contourCanvas.addEventListener("pointermove", (e) => {
+    const info = contourEventInfo(e);
+    if (!info.inside) {
+      contourTooltip.style.opacity = "0";
+      return;
+    }
+    const J = costOnly(state.x, state.y, info.w, info.b);
+    contourTooltip.innerHTML =
+      `w = ${fmt(info.w, 2)}<br>b = ${fmt(info.b, 2)}<br>J = ${fmtCost(J)}`;
+
+    const wrap = $("contourWrap");
+    const wr = wrap.getBoundingClientRect();
+    let left = e.clientX - wr.left + 14;
+    let top = e.clientY - wr.top + 14;
+    left = Math.min(left, wr.width - 120);
+    top = Math.min(top, wr.height - 70);
+    contourTooltip.style.left = `${Math.max(4, left)}px`;
+    contourTooltip.style.top = `${Math.max(4, top)}px`;
+    contourTooltip.style.opacity = "1";
+  });
+
+  contourCanvas.addEventListener("pointerleave", () => {
+    contourTooltip.style.opacity = "0";
+  });
+
+  contourCanvas.addEventListener("click", (e) => {
+    const info = contourEventInfo(e);
+    if (!info.inside) return;
+    setParams(info.w, info.b, true);
+  });
+
+  // -------------------------------------------------------------------------
+  // 3D surface drag rotation
+  // -------------------------------------------------------------------------
+  const drag = { active: false, x: 0, y: 0, pointerId: null };
+
+  surfaceCanvas.addEventListener("pointerdown", (e) => {
+    drag.active = true;
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+    drag.pointerId = e.pointerId;
+    if (surfaceCanvas.setPointerCapture) {
+      try { surfaceCanvas.setPointerCapture(e.pointerId); } catch (_) {}
+    }
+  });
+
+  surfaceCanvas.addEventListener("pointermove", (e) => {
+    if (!drag.active) return;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+    state.yaw += dx * 0.012;
+    state.pitch = clamp(state.pitch + dy * 0.008, 0.2, 1.35);
+    state.dirty3D = true;
+  });
+
+  function endDrag(e) {
+    if (!drag.active) return;
+    drag.active = false;
+    if (surfaceCanvas.releasePointerCapture && drag.pointerId !== null) {
+      try { surfaceCanvas.releasePointerCapture(drag.pointerId); } catch (_) {}
+    }
+    drag.pointerId = null;
+  }
+  surfaceCanvas.addEventListener("pointerup", endDrag);
+  surfaceCanvas.addEventListener("pointercancel", endDrag);
+  surfaceCanvas.addEventListener("pointerleave", (e) => {
+    if (drag.active && e.buttons === 0) endDrag(e);
+  });
+
+  // Redraw all canvases on resize
+  let resizeTimer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      state.contourBaseKey = "";
+      markAllDirty();
+    }, 80);
+  });
+
+  // -------------------------------------------------------------------------
+  // Boot
+  // -------------------------------------------------------------------------
+  buildDataset("noisy");
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
