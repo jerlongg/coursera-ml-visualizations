@@ -1,0 +1,1787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Learning Rate &amp; Convergence — Interactive Lab</title>
+<style>
+  :root {
+    --bg: #060a14;
+    --panel: rgba(13, 22, 40, 0.9);
+    --border: rgba(148, 163, 184, 0.16);
+    --border-strong: rgba(148, 163, 184, 0.3);
+    --text: #e6edf7;
+    --muted: #91a3ba;
+    --dim: #61738c;
+    --cyan: #22d3ee;
+    --violet: #a78bfa;
+    --amber: #fbbf24;
+    --green: #34d399;
+    --rose: #fb7185;
+    --blue: #60a5fa;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; min-height: 100%; }
+
+  body {
+    background:
+      radial-gradient(1100px 650px at 10% -8%, rgba(34, 211, 238, 0.11), transparent 60%),
+      radial-gradient(1000px 700px at 94% 8%, rgba(167, 139, 250, 0.12), transparent 58%),
+      linear-gradient(180deg, #060a14 0%, #080d19 52%, #060a14 100%);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    max-width: 1420px;
+    margin: 0 auto;
+    padding: 26px 24px 42px;
+  }
+
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 16px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: rgba(15, 27, 48, 0.65);
+    color: #a5b4c8;
+    font-size: 12px;
+    font-weight: 650;
+    text-decoration: none;
+    transition: all 0.16s ease;
+  }
+  .back-link:hover {
+    color: #f0f9ff;
+    border-color: rgba(34, 211, 238, 0.5);
+    background: rgba(34, 211, 238, 0.08);
+  }
+
+  .hero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 18px;
+  }
+
+  .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    font-weight: 800;
+    margin-bottom: 8px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(25px, 3vw, 38px);
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    background: linear-gradient(95deg, #f8fafc 0%, #bae6fd 45%, #c4b5fd 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .hero p {
+    margin: 9px 0 0;
+    max-width: 760px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.55;
+  }
+
+  .hero-card {
+    border: 1px solid var(--border);
+    background: linear-gradient(145deg, rgba(15, 27, 48, 0.92), rgba(8, 14, 28, 0.92));
+    border-radius: 14px;
+    padding: 12px 16px;
+    min-width: 300px;
+    max-width: 430px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+  }
+  .hero-card .eyebrow { margin-bottom: 4px; }
+  .hero-card .update-eq {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.55;
+    color: #fef3c7;
+    word-break: break-word;
+  }
+  .hero-card small {
+    display: block;
+    color: var(--dim);
+    margin-top: 5px;
+    font-size: 11px;
+  }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: rgba(10, 18, 34, 0.72);
+    backdrop-filter: blur(10px);
+    margin-bottom: 16px;
+  }
+
+  .group {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex-wrap: wrap;
+  }
+  .group-label {
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--dim);
+    font-weight: 800;
+    margin-right: 2px;
+  }
+
+  .pill {
+    appearance: none;
+    border: 1px solid var(--border-strong);
+    background: rgba(30, 41, 59, 0.45);
+    color: #cbd5e1;
+    padding: 7px 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    white-space: nowrap;
+  }
+  .pill:hover {
+    border-color: rgba(34, 211, 238, 0.55);
+    color: #f0f9ff;
+    background: rgba(34, 211, 238, 0.08);
+  }
+  .pill.active {
+    border-color: rgba(34, 211, 238, 0.75);
+    background: linear-gradient(135deg, rgba(34, 211, 238, 0.2), rgba(167, 139, 250, 0.18));
+    color: #f8fafc;
+    box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.12), 0 0 18px rgba(34, 211, 238, 0.1);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.85fr);
+    gap: 16px;
+    align-items: stretch;
+  }
+
+  .card {
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: linear-gradient(160deg, rgba(14, 24, 44, 0.92), rgba(8, 14, 27, 0.9));
+    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    padding: 15px 15px 14px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 7px;
+  }
+  .card-kicker {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
+    background: rgba(34, 211, 238, 0.12);
+    border: 1px solid rgba(34, 211, 238, 0.25);
+    color: var(--cyan);
+    font-size: 11px;
+    font-weight: 800;
+    margin-right: 7px;
+    vertical-align: 1px;
+  }
+  .card h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 750;
+    letter-spacing: -0.01em;
+    color: #f1f5f9;
+    display: inline;
+  }
+  .card-sub {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 750;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+  .status-pill::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 8px currentColor;
+  }
+  .status-ready { color: #94a3b8; background: rgba(148, 163, 184, 0.1); border-color: rgba(148, 163, 184, 0.18); }
+  .status-running { color: #22d3ee; background: rgba(34, 211, 238, 0.1); border-color: rgba(34, 211, 238, 0.28); }
+  .status-paused { color: #fbbf24; background: rgba(251, 191, 36, 0.09); border-color: rgba(251, 191, 36, 0.25); }
+  .status-converged { color: #34d399; background: rgba(52, 211, 153, 0.1); border-color: rgba(52, 211, 153, 0.28); }
+  .status-diverged { color: #fb7185; background: rgba(251, 113, 133, 0.1); border-color: rgba(251, 113, 133, 0.3); }
+
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    border-radius: 12px;
+    overflow: hidden;
+    background: rgba(5, 10, 22, 0.55);
+    border: 1px solid rgba(148, 163, 184, 0.1);
+    margin-top: 8px;
+  }
+  canvas { display: block; width: 100%; }
+  #curveCanvas { height: 438px; cursor: crosshair; touch-action: none; }
+  #historyCanvas { height: 114px; cursor: default; }
+
+  .hint-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+    color: var(--dim);
+    font-size: 11px;
+    line-height: 1.35;
+    flex-wrap: wrap;
+  }
+
+  .mini-legend {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--muted);
+    font-size: 10.5px;
+    flex-wrap: wrap;
+  }
+  .mini-legend i {
+    display: inline-block;
+    width: 14px;
+    height: 3px;
+    border-radius: 2px;
+    vertical-align: middle;
+    margin-right: 4px;
+  }
+
+  .diagnosis {
+    margin-top: 11px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    background: rgba(15, 27, 48, 0.5);
+    transition: all 0.18s ease;
+  }
+  .diagnosis .d-label {
+    font-size: 9.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--dim);
+    font-weight: 800;
+    margin-bottom: 4px;
+  }
+  .diagnosis .d-title {
+    font-size: 13.5px;
+    font-weight: 750;
+    color: #e2e8f0;
+    line-height: 1.3;
+  }
+  .diagnosis .d-text {
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .diagnosis.small {
+    border-color: rgba(251, 191, 36, 0.32);
+    background: rgba(251, 191, 36, 0.055);
+  }
+  .diagnosis.small .d-title { color: #fde68a; }
+  .diagnosis.large {
+    border-color: rgba(251, 113, 133, 0.38);
+    background: rgba(251, 113, 133, 0.06);
+  }
+  .diagnosis.large .d-title { color: #fecdd3; }
+  .diagnosis.good {
+    border-color: rgba(52, 211, 153, 0.32);
+    background: rgba(52, 211, 153, 0.055);
+  }
+  .diagnosis.good .d-title { color: #a7f3d0; }
+  .diagnosis.minimum {
+    border-color: rgba(167, 139, 250, 0.38);
+    background: rgba(167, 139, 250, 0.065);
+  }
+  .diagnosis.minimum .d-title { color: #ddd6fe; }
+
+  .controls {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .control-row {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 10px;
+    background: rgba(15, 27, 48, 0.5);
+    border: 1px solid rgba(148, 163, 184, 0.11);
+    border-radius: 11px;
+  }
+  .control-row label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #dbeafe;
+    white-space: nowrap;
+  }
+  .control-row label span {
+    color: var(--dim);
+    font-weight: 500;
+    font-size: 10px;
+    margin-left: 3px;
+  }
+  .control-row output {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    color: var(--amber);
+    min-width: 64px;
+    text-align: right;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--cyan);
+    height: 18px;
+    cursor: pointer;
+  }
+
+  .scale-hint {
+    display: flex;
+    justify-content: space-between;
+    margin: -5px 12px 0;
+    color: var(--dim);
+    font-size: 9.5px;
+    letter-spacing: 0.04em;
+  }
+
+  .button-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border-strong);
+    background: rgba(30, 41, 59, 0.55);
+    color: #e2e8f0;
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn:hover { border-color: rgba(148, 163, 184, 0.55); background: rgba(51, 65, 85, 0.55); }
+  .btn.primary {
+    border-color: rgba(34, 211, 238, 0.55);
+    background: linear-gradient(135deg, rgba(34, 211, 238, 0.22), rgba(96, 165, 250, 0.16));
+    color: #f0f9ff;
+    box-shadow: 0 0 18px rgba(34, 211, 238, 0.1);
+  }
+  .btn.primary:hover { border-color: rgba(34, 211, 238, 0.85); }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .metric {
+    padding: 8px 9px;
+    border: 1px solid rgba(148, 163, 184, 0.11);
+    border-radius: 10px;
+    background: rgba(15, 27, 48, 0.45);
+    min-width: 0;
+  }
+  .metric .k {
+    display: block;
+    color: var(--dim);
+    font-size: 9.5px;
+    letter-spacing: 0.06em;
+    font-weight: 700;
+    margin-bottom: 4px;
+    white-space: nowrap;
+  }
+  .metric .v {
+    display: block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    color: #e0f2fe;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .metric.cost .v { color: #fde68a; }
+  .metric.grad .v { color: #a5f3fc; }
+  .metric.step .v { color: #fca5a5; }
+
+  .watch-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+  }
+  .watch-card {
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: linear-gradient(160deg, rgba(14, 24, 44, 0.82), rgba(8, 14, 27, 0.82));
+    padding: 14px 15px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    transition: all 0.18s ease;
+    opacity: 0.68;
+  }
+  .watch-card.active {
+    opacity: 1;
+    border-color: rgba(34, 211, 238, 0.42);
+    background: linear-gradient(160deg, rgba(18, 36, 60, 0.92), rgba(10, 18, 34, 0.92));
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22), 0 0 24px rgba(34, 211, 238, 0.05);
+  }
+  .watch-icon {
+    flex: 0 0 auto;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    font-size: 15px;
+    font-weight: 800;
+    border: 1px solid var(--border);
+    background: rgba(30, 41, 59, 0.45);
+    color: #cbd5e1;
+  }
+  .watch-card.small .watch-icon { color: #fde68a; border-color: rgba(251, 191, 36, 0.28); background: rgba(251, 191, 36, 0.07); }
+  .watch-card.large .watch-icon { color: #fecdd3; border-color: rgba(251, 113, 133, 0.3); background: rgba(251, 113, 133, 0.07); }
+  .watch-card.good .watch-icon { color: #a7f3d0; border-color: rgba(52, 211, 153, 0.28); background: rgba(52, 211, 153, 0.07); }
+  .watch-card h3 {
+    margin: 0 0 4px;
+    font-size: 13px;
+    color: #f1f5f9;
+    letter-spacing: -0.005em;
+  }
+  .watch-card p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .watch-card.active h3 { color: #f8fafc; }
+
+  footer {
+    margin-top: 26px;
+    color: var(--dim);
+    font-size: 11px;
+    line-height: 1.5;
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  @media (max-width: 980px) {
+    .grid { grid-template-columns: 1fr; }
+    .watch-grid { grid-template-columns: 1fr; }
+    #curveCanvas { height: 380px; }
+  }
+
+  @media (max-width: 620px) {
+    .app { padding: 18px 13px 30px; }
+    .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #curveCanvas { height: 330px; }
+    .hero-card { width: 100%; }
+    .control-row { grid-template-columns: 1fr; gap: 5px; }
+    .control-row output { text-align: left; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <a class="back-link" href="../index.html">← All visualizations</a>
+
+  <header class="hero">
+    <div>
+      <div class="eyebrow">Interactive optimization lab</div>
+      <h1>Learning Rate, Made Visible</h1>
+      <p>
+        Gradient descent updates <strong>w ← w − α · dJ/dw</strong>. Change α and watch the step size:
+        too small crawls, too large overshoots, and near a minimum the derivative shrinks the steps for you.
+      </p>
+    </div>
+    <div class="hero-card">
+      <div class="eyebrow" id="eqLabel">Update rule</div>
+      <div class="update-eq" id="liveUpdate">w ← w − α · dJ/dw</div>
+      <small id="eqSub">Derivative gives direction · α sets step scale</small>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="group">
+      <span class="group-label">Cost shape</span>
+      <button class="pill active" type="button" data-cost="bowl">Single bowl</button>
+      <button class="pill" type="button" data-cost="valleys">Two valleys</button>
+    </div>
+    <div class="group">
+      <span class="group-label">Try</span>
+      <button class="pill" type="button" data-preset="small">Too small α</button>
+      <button class="pill" type="button" data-preset="good">Just right α</button>
+      <button class="pill" type="button" data-preset="large">Too large α</button>
+      <button class="pill" type="button" data-preset="min">At a local min</button>
+    </div>
+  </div>
+
+  <main class="grid">
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2><span class="card-kicker">1</span>Cost curve J(w) and descent steps</h2>
+          <p class="card-sub">Each point is a parameter value w. The dashed tangent shows the current slope dJ/dw. Click the curve to choose a new start.</p>
+        </div>
+        <span class="status-pill status-ready" id="statusBadge">Ready</span>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="curveCanvas" aria-label="Cost curve with gradient descent path"></canvas>
+      </div>
+
+      <div class="hint-row">
+        <div class="mini-legend">
+          <span><i style="background:#38bdf8"></i>J(w)</span>
+          <span><i style="background:#fbbf24"></i>descent path</span>
+          <span><i style="background:#34d399"></i>minimum</span>
+          <span><i style="background:#e2e8f0; opacity:.55"></i>tangent slope</span>
+        </div>
+        <span id="curveHover">Hover to inspect · click to move start w</span>
+      </div>
+
+      <div class="diagnosis good" id="diagnosis">
+        <div class="d-label">What is happening?</div>
+        <div class="d-title" id="diagTitle">Ready to descend</div>
+        <div class="d-text" id="diagText">Press Play or Step +1 to apply one gradient descent update.</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2><span class="card-kicker">2</span>Controls and live metrics</h2>
+          <p class="card-sub">Changing α or the start value resets the trail so each experiment is clean.</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div>
+          <div class="control-row">
+            <label for="alphaSlider">Learning rate α</label>
+            <input id="alphaSlider" type="range" min="-5" max="0.4771" step="0.01" value="-0.82">
+            <output id="alphaValue">0.15</output>
+          </div>
+          <div class="scale-hint"><span>tiny</span><span>log scale</span><span>large</span></div>
+        </div>
+
+        <div class="control-row">
+          <label for="startSlider">Start w</label>
+          <input id="startSlider" type="range" min="-1.5" max="5.5" step="0.01" value="4">
+          <output id="startValue">4.00</output>
+        </div>
+
+        <div class="control-row">
+          <label for="speedSlider">Steps / sec</label>
+          <input id="speedSlider" type="range" min="1" max="60" step="1" value="8">
+          <output id="speedValue">8</output>
+        </div>
+
+        <div class="button-row">
+          <button class="btn primary" id="playBtn" type="button">▶ Play</button>
+          <button class="btn" id="stepBtn" type="button">Step +1</button>
+          <button class="btn" id="resetBtn" type="button">↺ Reset trail</button>
+        </div>
+
+        <div class="metrics">
+          <div class="metric"><span class="k">w</span><span class="v" id="metricW">4.0000</span></div>
+          <div class="metric cost"><span class="k">J(w)</span><span class="v" id="metricJ">7.050</span></div>
+          <div class="metric grad"><span class="k">dJ/dw</span><span class="v" id="metricGrad">2.5000</span></div>
+          <div class="metric step"><span class="k">Step |α·dJ/dw|</span><span class="v" id="metricStep">0.3750</span></div>
+          <div class="metric"><span class="k">α</span><span class="v" id="metricAlpha">0.15</span></div>
+          <div class="metric"><span class="k">Iteration</span><span class="v" id="metricIter">0</span></div>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="historyCanvas" aria-label="Cost history over iterations"></canvas>
+        </div>
+
+        <div class="hint-row">
+          <span>Cost should drop each step for a sensible α.</span>
+          <span>Converged when |dJ/dw| &lt; 1e-4</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <section class="watch-grid" aria-label="Learning rate behavior guide">
+    <article class="watch-card small" id="watchSmall">
+      <div class="watch-icon">↓</div>
+      <div>
+        <h3>α too small</h3>
+        <p>The update multiplies the derivative by a tiny number, so every step is a minuscule baby step. The cost still goes down, but it takes a very long time to approach the minimum.</p>
+      </div>
+    </article>
+    <article class="watch-card large" id="watchLarge">
+      <div class="watch-icon">↯</div>
+      <div>
+        <h3>α too large</h3>
+        <p>Each update overshoots the valley and may land higher than before. The cost can jump up, oscillate, and eventually diverge away from the minimum.</p>
+      </div>
+    </article>
+    <article class="watch-card good" id="watchGood">
+      <div class="watch-icon">✓</div>
+      <div>
+        <h3>Good α / near a minimum</h3>
+        <p>As w approaches a minimum, the slope dJ/dw automatically gets closer to zero. With a fixed α, updates shrink until w barely changes. At an exact local minimum the derivative is zero and w stays put.</p>
+      </div>
+    </article>
+  </section>
+
+  <footer>
+    <span>Companion visualization for choosing the gradient descent learning rate.</span>
+    <span>J(w) plotted in one dimension · fixed α · general non-convex and convex examples</span>
+  </footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const isNum = (v) => typeof v === "number" && Number.isFinite(v);
+  const ALPHA_MIN = 1e-5;
+  const ALPHA_MAX = 3.0;
+
+  function findStationary(fn, lo, hi, samples = 1200) {
+    const roots = [];
+    let xPrev = lo;
+    let vPrev = fn(xPrev);
+    for (let i = 1; i <= samples; i++) {
+      const x = lo + (hi - lo) * (i / samples);
+      const v = fn(x);
+      if (vPrev === 0) {
+        roots.push({ w: xPrev, max: false });
+      } else if (vPrev * v < 0) {
+        let a = xPrev;
+        let b = x;
+        let fa = vPrev;
+        for (let k = 0; k < 60; k++) {
+          const mid = (a + b) / 2;
+          const fm = fn(mid);
+          if (fa * fm <= 0) {
+            b = mid;
+          } else {
+            a = mid;
+            fa = fm;
+          }
+        }
+        const w = (a + b) / 2;
+        const slope = (fn(w + 1e-5) - fn(w - 1e-5)) / 2e-5;
+        roots.push({ w, max: slope < 0 });
+      }
+      xPrev = x;
+      vPrev = v;
+    }
+    return roots;
+  }
+
+  const valCost = (w) => 1 + 0.06 * Math.pow(w * w - 4, 2) + 0.3 * w;
+  const valDeriv = (w) => 0.24 * w * (w * w - 4) + 0.3;
+  const valStationary = (() => {
+    const roots = findStationary(valDeriv, -4.5, 4.5);
+    const minima = roots.filter((r) => !r.max).map((r) => r.w);
+    const maxima = roots.filter((r) => r.max).map((r) => r.w);
+    return { minima, maxima };
+  })();
+
+  const COST_FUNCTIONS = {
+    bowl: {
+      name: "Single bowl",
+      cost: (w) => 0.5 * Math.pow(w - 1.5, 2) + 0.8,
+      deriv: (w) => w - 1.5,
+      domain: [-2, 6],
+      startRange: [-1.5, 5.5],
+      startDefault: 4.0,
+      alphaDefault: 0.15,
+      alphaSmall: 0.002,
+      alphaLarge: 2.2,
+      minima: [1.5],
+      maxima: []
+    },
+    valleys: {
+      name: "Two valleys",
+      cost: valCost,
+      deriv: valDeriv,
+      domain: [-4.5, 4.5],
+      startRange: [-4, 4],
+      startDefault: 3.2,
+      alphaDefault: 0.08,
+      alphaSmall: 0.001,
+      alphaLarge: 1.5,
+      minima: valStationary.minima,
+      maxima: valStationary.maxima
+    }
+  };
+
+  const state = {
+    mode: "bowl",
+    alpha: COST_FUNCTIONS.bowl.alphaDefault,
+    startW: COST_FUNCTIONS.bowl.startDefault,
+    w: COST_FUNCTIONS.bowl.startDefault,
+    iteration: 0,
+    path: [],
+    history: [],
+    playing: false,
+    status: "Ready",
+    diverged: false,
+    speed: 8,
+    lastUpdate: null,
+    stepAccumulator: 0,
+    dirtyCurve: true,
+    dirtyHistory: true
+  };
+
+  const func = () => COST_FUNCTIONS[state.mode];
+
+  const curveCanvas = $("curveCanvas");
+  const historyCanvas = $("historyCanvas");
+  const alphaSlider = $("alphaSlider");
+  const startSlider = $("startSlider");
+  const speedSlider = $("speedSlider");
+  const statusBadge = $("statusBadge");
+  const playBtn = $("playBtn");
+
+  const CONV_TOL = 1e-4;
+
+  function fmt(v, d = 2) {
+    if (!isNum(v)) return "—";
+    if (Math.abs(v) < 1e-10) return (0).toFixed(d);
+    return v.toFixed(d);
+  }
+
+  function fmtAlpha(v) {
+    if (!isNum(v)) return "—";
+    if (v < 0.001) return v.toExponential(1);
+    if (v < 0.1) return v.toFixed(3);
+    return v.toFixed(2);
+  }
+
+  function fmtSmall(v) {
+    if (!isNum(v)) return "—";
+    if (Math.abs(v) < 0.001) return v.toExponential(1);
+    if (Math.abs(v) < 0.01) return v.toFixed(4);
+    return v.toFixed(3);
+  }
+
+  function fmtCost(v) {
+    if (!isNum(v)) return "—";
+    if (Math.abs(v) >= 10000) return v.toExponential(2);
+    return v.toFixed(3);
+  }
+
+  function syncSliderToAlpha(a) {
+    alphaSlider.value = String(clamp(Math.log10(a), Number(alphaSlider.min), Number(alphaSlider.max)));
+  }
+
+  // -------------------------------------------------------------------------
+  // Trail and simulation
+  // -------------------------------------------------------------------------
+  function resetTrail() {
+    state.w = clamp(state.startW, func().domain[0], func().domain[1]);
+    state.iteration = 0;
+    state.diverged = false;
+    state.playing = false;
+    state.status = "Ready";
+    state.lastUpdate = null;
+    state.stepAccumulator = 0;
+    const J = func().cost(state.w);
+    state.path = [{ w: state.w, J }];
+    state.history = [J];
+    markDirty();
+  }
+
+  function stepGD() {
+    if (state.diverged || state.status === "Converged") return;
+
+    const d = func().deriv(state.w);
+    const J = func().cost(state.w);
+    if (!isNum(d) || !isNum(J)) {
+      state.diverged = true;
+      state.status = "Diverged";
+      state.playing = false;
+      return;
+    }
+
+    const rawStep = state.alpha * d;
+
+    // At a local minimum the derivative is ~zero, so the update leaves w unchanged.
+    if (Math.abs(d) < CONV_TOL) {
+      state.status = "Converged";
+      state.playing = false;
+      state.lastUpdate = { oldW: state.w, deriv: d, step: rawStep, newW: state.w };
+      markDirty();
+      return;
+    }
+
+    const newW = state.w - rawStep;
+    const newJ = func().cost(newW);
+    const span = func().domain[1] - func().domain[0];
+    const exploded =
+      !isNum(newW) || !isNum(newJ) ||
+      !isNum(rawStep) ||
+      Math.abs(newW) > span * 30 ||
+      Math.abs(newW - func().domain[0]) > span * 30 ||
+      newJ > 1e9;
+
+    state.lastUpdate = { oldW: state.w, deriv: d, step: rawStep, newW: newW };
+
+    if (exploded) {
+      state.diverged = true;
+      state.status = "Diverged";
+      state.playing = false;
+      markDirty();
+      return;
+    }
+
+    state.w = newW;
+    state.iteration += 1;
+    state.path.push({ w: newW, J: newJ });
+    state.history.push(newJ);
+
+    if (state.path.length > 3500) state.path.splice(1, 800);
+    if (state.history.length > 3500) state.history.splice(0, 800);
+
+    const nextDeriv = func().deriv(state.w);
+    if (Math.abs(nextDeriv) < CONV_TOL) {
+      state.status = "Converged";
+      state.playing = false;
+    } else {
+      state.status = state.playing ? "Running" : "Paused";
+    }
+    markDirty();
+  }
+
+  function markDirty() {
+    state.dirtyCurve = true;
+    state.dirtyHistory = true;
+  }
+
+  function setMode(mode, keepStart = false) {
+    if (!(mode in COST_FUNCTIONS)) return;
+    state.mode = mode;
+    const f = func();
+    state.alpha = f.alphaDefault;
+    syncSliderToAlpha(state.alpha);
+    startSlider.min = f.startRange[0].toFixed(2);
+    startSlider.max = f.startRange[1].toFixed(2);
+    state.startW = keepStart ? clamp(state.startW, f.startRange[0], f.startRange[1]) : f.startDefault;
+    startSlider.value = String(state.startW);
+    resetTrail();
+    syncUI();
+  }
+
+  function applyPreset(name) {
+    const f = func();
+    if (name === "small") {
+      state.alpha = f.alphaSmall;
+      state.startW = f.startDefault;
+    } else if (name === "good") {
+      state.alpha = f.alphaDefault;
+      state.startW = f.startDefault;
+    } else if (name === "large") {
+      state.alpha = f.alphaLarge;
+      state.startW = f.startDefault;
+    } else if (name === "min") {
+      state.alpha = f.alphaDefault;
+      const list = f.minima;
+      state.startW = list.length ? list[list.length - 1] : f.startDefault;
+    }
+    syncSliderToAlpha(state.alpha);
+    startSlider.value = String(state.startW);
+    resetTrail();
+    syncUI();
+  }
+
+  // -------------------------------------------------------------------------
+  // Diagnosis and UI sync
+  // -------------------------------------------------------------------------
+  function diagnose() {
+    const f = func();
+    const d = f.deriv(state.w);
+    const J = f.cost(state.w);
+    const hist = state.history;
+
+    if (state.diverged) {
+      return {
+        kind: "large",
+        title: "Diverged: the steps are too large",
+        text: "Each update overshoots the valley and lands with higher cost. The parameters move farther and farther from the minimum. Reduce α."
+      };
+    }
+
+    if (state.status === "Converged") {
+      if (Math.abs(d) < CONV_TOL && state.iteration === 0) {
+        return {
+          kind: "minimum",
+          title: "At a local minimum: w stays unchanged",
+          text: "The slope dJ/dw is zero, so w ← w − α · 0 = w. Gradient descent leaves the parameter exactly where it is."
+        };
+      }
+      if (state.iteration > 0 && state.lastUpdate && Math.abs(state.lastUpdate.oldW - state.w) < 1e-12) {
+        return {
+          kind: "minimum",
+          title: "At a local minimum: w stays unchanged",
+          text: "The derivative is zero here, so gradient descent stops moving and keeps the solution at this minimum."
+        };
+      }
+      if (state.alpha <= f.alphaSmall * 1.5) {
+        return {
+          kind: "small",
+          title: "Converged — but it took a very long time",
+          text: `With a tiny α, gradient descent needed ${state.iteration} iterations of minuscule steps to reach this minimum.`
+        };
+      }
+      return {
+        kind: "good",
+        title: "Converged smoothly",
+        text: `After ${state.iteration} iterations, w stopped changing. Near the minimum, dJ/dw shrinks toward zero, so steps shrink automatically even with a fixed α.`
+      };
+    }
+
+    if (state.iteration === 0) {
+      if (Math.abs(d) < CONV_TOL) {
+        return {
+          kind: "minimum",
+          title: "Already at a local minimum",
+          text: "dJ/dw ≈ 0 here. Press Step +1 and w will not change because the update is w − α · 0."
+        };
+      }
+      if (state.alpha <= f.alphaSmall * 1.6) {
+        return {
+          kind: "small",
+          title: "Tiny α: expect minuscule steps",
+          text: `The derivative is ${fmt(d, 3)}, but α scales the step down to only ${fmtSmall(Math.abs(state.alpha * d))}. The cost will decrease very slowly.`
+        };
+      }
+      const firstW = state.w - state.alpha * d;
+      const firstJ = f.cost(firstW);
+      if (isNum(firstJ) && firstJ > J * 1.000001) {
+        return {
+          kind: "large",
+          title: "Large α: the next step overshoots",
+          text: `One update would jump from w = ${fmt(state.w, 3)} to ${fmt(firstW, 3)} and raise J from ${fmtCost(J)} to ${fmtCost(firstJ)}. Press Step +1 to watch the cost increase.`
+        };
+      }
+      return {
+        kind: "good",
+        title: "Ready to descend",
+        text: "Press Play or Step +1. Watch the update move downhill opposite the slope of the tangent line."
+      };
+    }
+
+    const last = hist[hist.length - 1];
+    const prev = hist[hist.length - 2];
+    const minHist = Math.min(...hist);
+    const step = state.lastUpdate ? Math.abs(state.lastUpdate.step) : 0;
+    const span = f.domain[1] - f.domain[0];
+
+    if (isNum(prev) && last > prev * 1.000001 && last > minHist * 1.01) {
+      return {
+        kind: "large",
+        title: "Overshooting: the cost just went up",
+        text: `The last step moved w from ${fmt(state.lastUpdate.oldW, 3)} to ${fmt(state.w, 3)} and increased J from ${fmtCost(prev)} to ${fmtCost(last)}. α is too large; steps can oscillate or diverge.`
+      };
+    }
+
+    if (state.alpha <= f.alphaSmall * 1.6 ||
+        (step < span / 800 && Math.abs(d) > span * 0.05)) {
+      return {
+        kind: "small",
+        title: "Very slow progress: α is tiny",
+        text: `Each step changes w by only ${fmtSmall(step)}. The cost is decreasing, but thousands of these baby steps may be needed to approach the minimum.`
+      };
+    }
+
+    if (Math.abs(d) < 5e-3) {
+      return {
+        kind: "minimum",
+        title: "Nearly at the minimum: steps shrink on their own",
+        text: `The slope is now only ${fmtSmall(d)}, so even with the same α the step size is just ${fmtSmall(step)}. This is why a fixed α can settle at a minimum.`
+      };
+    }
+
+    return {
+      kind: "good",
+      title: "Descending downhill",
+      text: `Slope dJ/dw = ${fmt(d, 3)} → update step ${fmtSmall(step)}. As w gets closer to a minimum, the derivative gets smaller and so does each step.`
+    };
+  }
+
+  function syncUI() {
+    const f = func();
+    const d = f.deriv(state.w);
+    const J = f.cost(state.w);
+    const step = Math.abs(state.alpha * d);
+
+    $("alphaValue").textContent = fmtAlpha(state.alpha);
+    $("startValue").textContent = fmt(state.startW, 2);
+    $("speedValue").textContent = String(Math.round(state.speed));
+    startSlider.min = f.startRange[0].toFixed(2);
+    startSlider.max = f.startRange[1].toFixed(2);
+    startSlider.value = String(clamp(state.startW, f.startRange[0], f.startRange[1]));
+
+    $("metricW").textContent = fmt(state.w, 4);
+    $("metricJ").textContent = fmtCost(J);
+    $("metricGrad").textContent = fmt(d, 4);
+    $("metricStep").textContent = fmtSmall(step);
+    $("metricAlpha").textContent = fmtAlpha(state.alpha);
+    $("metricIter").textContent = String(state.iteration);
+
+    const clsMap = {
+      Ready: "status-ready",
+      Running: "status-running",
+      Paused: "status-paused",
+      Converged: "status-converged",
+      Diverged: "status-diverged"
+    };
+    statusBadge.textContent = state.status;
+    statusBadge.className = `status-pill ${clsMap[state.status] || "status-ready"}`;
+
+    playBtn.textContent = state.playing ? "⏸ Pause" : "▶ Play";
+
+    document.querySelectorAll("[data-cost]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.cost === state.mode);
+    });
+
+    // Live update readout
+    const lu = state.lastUpdate;
+    const oldW = lu ? lu.oldW : state.w;
+    const derivNow = lu ? lu.deriv : d;
+    const newW = lu ? lu.newW : state.w - state.alpha * d;
+    const sign = derivNow >= 0 ? "−" : "+";
+    $("liveUpdate").innerHTML =
+      `w ← ${fmt(oldW, 4)} ${sign} ${fmtAlpha(state.alpha)} × (${fmt(Math.abs(derivNow), 4)}) = ${fmt(newW, 4)}`;
+    $("eqLabel").textContent = lu ? "Last update" : "Next update";
+    $("eqSub").textContent = lu
+      ? "w updates by −α × slope; the old w stays inside the derivative while computing."
+      : "Derivative gives direction · α sets step scale";
+
+    // Diagnosis
+    const diag = diagnose();
+    const box = $("diagnosis");
+    box.className = `diagnosis ${diag.kind}`;
+    $("diagTitle").textContent = diag.title;
+    $("diagText").textContent = diag.text;
+
+    // Watch cards highlight
+    $("watchSmall").classList.toggle("active", diag.kind === "small");
+    $("watchLarge").classList.toggle("active", diag.kind === "large");
+    $("watchGood").classList.toggle("active", diag.kind === "good" || diag.kind === "minimum");
+  }
+
+  // -------------------------------------------------------------------------
+  // Canvas helpers
+  // -------------------------------------------------------------------------
+  function beginCanvas(canvas) {
+    const rect = canvas.getBoundingClientRect();
+    const W = Math.max(1, rect.width);
+    const H = Math.max(1, rect.height);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const pw = Math.round(W * dpr);
+    const ph = Math.round(H * dpr);
+    if (canvas.width !== pw || canvas.height !== ph) {
+      canvas.width = pw;
+      canvas.height = ph;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    return { ctx, W, H, dpr };
+  }
+
+  function niceStep(range, target = 5) {
+    if (!isNum(range) || range <= 0) return 1;
+    const raw = range / Math.max(1, target);
+    const pow = Math.pow(10, Math.floor(Math.log10(raw)));
+    const frac = raw / pow;
+    let nice;
+    if (frac <= 1) nice = 1;
+    else if (frac <= 2) nice = 2;
+    else if (frac <= 5) nice = 5;
+    else nice = 10;
+    return nice * pow;
+  }
+
+  function niceTicks(min, max, target = 5) {
+    const step = niceStep(max - min, target);
+    const start = Math.ceil(min / step - 1e-9) * step;
+    const ticks = [];
+    for (let v = start; v <= max + step * 0.25; v += step) {
+      ticks.push(Math.abs(v) < step * 1e-7 ? 0 : v);
+      if (ticks.length > 60) break;
+    }
+    const decimals = Math.max(0, Math.min(4, -Math.floor(Math.log10(step))));
+    return { ticks, decimals };
+  }
+
+  function tickLabel(v, decimals) {
+    if (Math.abs(v) < 1e-10) return "0";
+    return v.toFixed(decimals);
+  }
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, w * 0.5, h * 0.5);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+
+  // -------------------------------------------------------------------------
+  // Cost curve rendering
+  // -------------------------------------------------------------------------
+  function curveLayout(W, H) {
+    const L = 58;
+    const R = 22;
+    const T = 20;
+    const B = 48;
+    return { L, R, T, B, w: W - L - R, h: H - T - B };
+  }
+
+  function curveDomains() {
+    const f = func();
+    const [wLo, wHi] = f.domain;
+    const samples = 500;
+    let yMin = Infinity;
+    let yMax = -Infinity;
+    for (let i = 0; i <= samples; i++) {
+      const w = wLo + (wHi - wLo) * (i / samples);
+      const J = f.cost(w);
+      if (J < yMin) yMin = J;
+      if (J > yMax) yMax = J;
+    }
+    const span = Math.max(1, yMax - yMin);
+    let yLo = yMin - span * 0.08;
+    if (yMin >= 0) yLo = Math.max(0, yLo);
+    const yHi = yMax + span * 0.06;
+    return { wLo, wHi, yLo, yHi };
+  }
+
+  function drawCurve() {
+    const { ctx, W, H } = beginCanvas(curveCanvas);
+    const f = func();
+    const dims = curveLayout(W, H);
+    if (dims.w <= 10 || dims.h <= 10) return;
+
+    const dom = curveDomains();
+    const L = dims.L, T = dims.T, plotW = dims.w, plotH = dims.h;
+    const xMap = (w) => L + ((w - dom.wLo) / (dom.wHi - dom.wLo)) * plotW;
+    const yMap = (J) => T + plotH - ((J - dom.yLo) / (dom.yHi - dom.yLo)) * plotH;
+    const pxToW = (px) => dom.wLo + clamp((px - L) / plotW, 0, 1) * (dom.wHi - dom.wLo);
+
+    // Plot background
+    ctx.save();
+    roundRectPath(ctx, L, T, plotW, plotH, 12);
+    ctx.fillStyle = "rgba(5, 11, 23, 0.58)";
+    ctx.fill();
+    ctx.clip();
+
+    const bg = ctx.createLinearGradient(L, T, L + plotW, T + plotH);
+    bg.addColorStop(0, "rgba(34, 211, 238, 0.04)");
+    bg.addColorStop(1, "rgba(167, 139, 250, 0.04)");
+    ctx.fillStyle = bg;
+    ctx.fillRect(L, T, plotW, plotH);
+
+    // Grid
+    const wTicks = niceTicks(dom.wLo, dom.wHi, 6);
+    const jTicks = niceTicks(dom.yLo, dom.yHi, 5);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.09)";
+    wTicks.ticks.forEach((t) => {
+      const x = xMap(t);
+      ctx.beginPath();
+      ctx.moveTo(x, T);
+      ctx.lineTo(x, T + plotH);
+      ctx.stroke();
+    });
+    jTicks.ticks.forEach((t) => {
+      const y = yMap(t);
+      ctx.beginPath();
+      ctx.moveTo(L, y);
+      ctx.lineTo(L + plotW, y);
+      ctx.stroke();
+    });
+
+    // Sample curve
+    const N = 600;
+    const curve = [];
+    for (let i = 0; i <= N; i++) {
+      const w = dom.wLo + (dom.wHi - dom.wLo) * (i / N);
+      curve.push({ w, J: f.cost(w) });
+    }
+
+    // Fill under curve
+    ctx.beginPath();
+    ctx.moveTo(xMap(curve[0].w), yMap(dom.yLo));
+    for (const p of curve) ctx.lineTo(xMap(p.w), yMap(p.J));
+    ctx.lineTo(xMap(curve[curve.length - 1].w), yMap(dom.yLo));
+    ctx.closePath();
+    const fillGrad = ctx.createLinearGradient(0, T, 0, T + plotH);
+    fillGrad.addColorStop(0, "rgba(56, 189, 248, 0.15)");
+    fillGrad.addColorStop(1, "rgba(56, 189, 248, 0.01)");
+    ctx.fillStyle = fillGrad;
+    ctx.fill();
+
+    // Curve stroke
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 2.8;
+    ctx.shadowColor = "rgba(56, 189, 248, 0.6)";
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    curve.forEach((p, i) => {
+      const x = xMap(p.w);
+      const y = yMap(p.J);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Stationary markers: minima (green) and local maxima (dim)
+    f.minima.forEach((mw) => {
+      if (mw < dom.wLo || mw > dom.wHi) return;
+      const x = xMap(mw);
+      const y = yMap(f.cost(mw));
+      ctx.strokeStyle = "rgba(52, 211, 153, 0.92)";
+      ctx.fillStyle = "rgba(52, 211, 153, 0.16)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(x, y, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x - 9, y);
+      ctx.lineTo(x + 9, y);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(167, 243, 208, 0.88)";
+      ctx.font = "10px ui-sans-serif, system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      ctx.fillText("min", x, y + 9);
+    });
+    f.maxima.forEach((mw) => {
+      if (mw < dom.wLo || mw > dom.wHi) return;
+      const x = xMap(mw);
+      const y = yMap(f.cost(mw));
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.55)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(x - 4, y - 4);
+      ctx.lineTo(x + 4, y + 4);
+      ctx.moveTo(x + 4, y - 4);
+      ctx.lineTo(x - 4, y + 4);
+      ctx.stroke();
+    });
+
+    // Descent path
+    if (state.path.length > 1) {
+      // Glow under trail
+      ctx.strokeStyle = "rgba(251, 191, 36, 0.17)";
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      state.path.forEach((p, i) => {
+        const x = xMap(p.w);
+        const y = yMap(p.J);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(251, 191, 36, 0.88)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      state.path.forEach((p, i) => {
+        const x = xMap(p.w);
+        const y = yMap(p.J);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // Intermediate step dots (decimated if there are many)
+      const stride = Math.max(1, Math.floor(state.path.length / 80));
+      ctx.fillStyle = "rgba(255, 251, 235, 0.88)";
+      for (let i = 1; i < state.path.length - 1; i += stride) {
+        const p = state.path[i];
+        ctx.beginPath();
+        ctx.arc(xMap(p.w), yMap(p.J), 2.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Start ring
+      const sp = state.path[0];
+      const sx = xMap(sp.w);
+      const sy = yMap(sp.J);
+      ctx.fillStyle = "rgba(251, 191, 36, 0.2)";
+      ctx.strokeStyle = "rgba(251, 191, 36, 0.9)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Current tangent and point
+    const curD = f.deriv(state.w);
+    const curJ = f.cost(state.w);
+    if (isNum(curD) && isNum(curJ)) {
+      const cx = xMap(state.w);
+      const cy = yMap(curJ);
+
+      // Tangent line
+      const tangentHalf = (dom.wHi - dom.wLo) * 0.11;
+      const tw1 = state.w - tangentHalf;
+      const tw2 = state.w + tangentHalf;
+      const tj1 = curJ + curD * (tw1 - state.w);
+      const tj2 = curJ + curD * (tw2 - state.w);
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = "rgba(226, 232, 240, 0.58)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(xMap(tw1), yMap(tj1));
+      ctx.lineTo(xMap(tw2), yMap(tj2));
+      ctx.stroke();
+      ctx.restore();
+
+      // Drop line to axis
+      if (cx >= L && cx <= L + plotW) {
+        ctx.save();
+        ctx.setLineDash([3, 5]);
+        ctx.strokeStyle = "rgba(251, 191, 36, 0.3)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx, T + plotH);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = "rgba(251, 191, 36, 0.85)";
+        ctx.beginPath();
+        ctx.arc(cx, T + plotH, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Current point glow
+      ctx.save();
+      ctx.shadowColor = "rgba(251, 191, 36, 0.95)";
+      ctx.shadowBlur = 22;
+      ctx.fillStyle = "#fff7ed";
+      ctx.beginPath();
+      ctx.arc(cx, cy, 6.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 2.3;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 6.4, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Point label
+      if (cx >= L - 30 && cx <= L + plotW + 30) {
+        const label = `J = ${fmtCost(curJ)}`;
+        ctx.font = "10.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+        const tw = ctx.measureText(label).width;
+        let lx = cx + 12;
+        if (lx + tw > L + plotW - 4) lx = cx - tw - 12;
+        lx = clamp(lx, L + 5, L + plotW - tw - 5);
+        let ly = cy - 13;
+        if (ly < T + 14) ly = cy + 21;
+        ctx.fillStyle = "rgba(2, 6, 23, 0.72)";
+        roundRectPath(ctx, lx - 5, ly - 11, tw + 10, 16, 5);
+        ctx.fill();
+        ctx.fillStyle = "rgba(255, 247, 237, 0.95)";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillText(label, lx, ly - 9);
+      }
+    }
+
+    ctx.restore(); // clip
+
+    // Border
+    ctx.save();
+    roundRectPath(ctx, L, T, plotW, plotH, 12);
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+
+    // Axis ticks
+    ctx.fillStyle = "#8293ab";
+    ctx.font = "11px ui-sans-serif, system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    wTicks.ticks.forEach((t) => {
+      const x = xMap(t);
+      if (x < L - 1 || x > L + plotW + 1) return;
+      ctx.fillText(tickLabel(t, wTicks.decimals), x, T + plotH + 7);
+    });
+
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    jTicks.ticks.forEach((t) => {
+      const y = yMap(t);
+      if (y < T - 1 || y > T + plotH + 1) return;
+      ctx.fillText(tickLabel(t, jTicks.decimals), L - 9, y);
+    });
+
+    // Axis labels
+    ctx.fillStyle = "#9fb1c9";
+    ctx.font = "600 11.5px ui-sans-serif, system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    ctx.fillText("parameter w", L + plotW / 2, H - 6);
+
+    ctx.save();
+    ctx.translate(15, T + plotH / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("cost J(w)", 0, 0);
+    ctx.restore();
+
+    // Mode label
+    ctx.fillStyle = "rgba(148, 163, 184, 0.82)";
+    ctx.font = "600 10px ui-sans-serif, system-ui, sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillText(f.name, L + 12, T + 10);
+  }
+
+  // -------------------------------------------------------------------------
+  // Cost history chart
+  // -------------------------------------------------------------------------
+  function drawHistory() {
+    const { ctx, W, H } = beginCanvas(historyCanvas);
+    const hist = state.history;
+    if (!hist.length) return;
+
+    const L = 58, R = 14, T = 14, B = 22;
+    const plotW = W - L - R;
+    const plotH = H - T - B;
+    if (plotW <= 10 || plotH <= 10) return;
+
+    let lo = Math.min(...hist);
+    let hi = Math.max(...hist);
+    if (!isNum(lo) || !isNum(hi)) return;
+    if (hi - lo < 1e-9) {
+      const pad = Math.max(1e-6, Math.abs(hi) * 0.12 + 0.05);
+      lo -= pad;
+      hi += pad;
+    } else {
+      const pad = (hi - lo) * 0.14;
+      lo -= pad;
+      hi += pad;
+    }
+    if (Math.min(...hist) >= 0) lo = Math.max(0, lo);
+
+    const lastIndex = hist.length - 1;
+    const xMax = Math.max(1, lastIndex);
+    const xMap = (i) => L + (i / xMax) * plotW;
+    const yMap = (v) => T + plotH - ((v - lo) / (hi - lo)) * plotH;
+
+    roundRectPath(ctx, L, T, plotW, plotH, 9);
+    ctx.fillStyle = "rgba(5, 11, 23, 0.55)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.18)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.1)";
+    for (let k = 0; k <= 2; k++) {
+      const y = T + (plotH * k) / 2;
+      ctx.beginPath();
+      ctx.moveTo(L, y);
+      ctx.lineTo(L + plotW, y);
+      ctx.stroke();
+    }
+
+    const samples = [];
+    if (hist.length <= 400) {
+      for (let i = 0; i < hist.length; i++) samples.push([i, hist[i]]);
+    } else {
+      const stride = (hist.length - 1) / 399;
+      for (let t = 0; t < 400; t++) {
+        const idx = Math.round(t * stride);
+        samples.push([idx, hist[idx]]);
+      }
+    }
+
+    const rising = hist.length > 1 && hist[hist.length - 1] > hist[0];
+    const lineColor = state.diverged || rising ? "#fb7185" : "#22d3ee";
+    const grad = ctx.createLinearGradient(0, T, 0, T + plotH);
+    if (state.diverged || rising) {
+      grad.addColorStop(0, "rgba(251, 113, 133, 0.28)");
+      grad.addColorStop(1, "rgba(251, 113, 133, 0.015)");
+    } else {
+      grad.addColorStop(0, "rgba(34, 211, 238, 0.28)");
+      grad.addColorStop(1, "rgba(34, 211, 238, 0.015)");
+    }
+
+    ctx.beginPath();
+    ctx.moveTo(xMap(samples[0][0]), T + plotH);
+    for (const [idx, val] of samples) ctx.lineTo(xMap(idx), yMap(val));
+    ctx.lineTo(xMap(samples[samples.length - 1][0]), T + plotH);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    ctx.strokeStyle = lineColor;
+    ctx.lineWidth = 2.1;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    samples.forEach(([idx, val], i) => {
+      const x = xMap(idx);
+      const y = yMap(val);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    const lastVal = hist[lastIndex];
+    const lx = xMap(lastIndex);
+    const ly = yMap(lastVal);
+    ctx.save();
+    ctx.shadowColor = lineColor;
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = "#f8fafc";
+    ctx.beginPath();
+    ctx.arc(lx, ly, 3.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.fillStyle = "#7f90a8";
+    ctx.font = "10.5px ui-sans-serif, system-ui, sans-serif";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillText(fmtCost(hi), L - 8, T + 4);
+    ctx.fillText(fmtCost(lo), L - 8, T + plotH - 2);
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillText("0", L, T + plotH + 5);
+    ctx.textAlign = "right";
+    ctx.fillText(`iter ${lastIndex}`, L + plotW, T + plotH + 5);
+
+    ctx.fillStyle = "#9fb1c9";
+    ctx.font = "600 10.5px ui-sans-serif, system-ui, sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "bottom";
+    ctx.fillText("Cost history J(w) vs iteration", L, T - 1);
+  }
+
+  // -------------------------------------------------------------------------
+  // Animation loop
+  // -------------------------------------------------------------------------
+  let lastTime = performance.now();
+
+  function renderDirty() {
+    if (state.dirtyCurve) {
+      drawCurve();
+      state.dirtyCurve = false;
+    }
+    if (state.dirtyHistory) {
+      drawHistory();
+      state.dirtyHistory = false;
+    }
+  }
+
+  function loop(now) {
+    const dt = Math.max(0, Math.min(0.05, (now - lastTime) / 1000));
+    lastTime = now;
+
+    if (state.playing && !state.diverged) {
+      state.stepAccumulator += dt * state.speed;
+      let steps = Math.min(30, Math.floor(state.stepAccumulator));
+      if (steps > 0) {
+        state.stepAccumulator -= steps;
+        for (let i = 0; i < steps && state.playing && !state.diverged; i++) {
+          stepGD();
+        }
+        syncUI();
+      }
+    }
+
+    renderDirty();
+    requestAnimationFrame(loop);
+  }
+
+  // -------------------------------------------------------------------------
+  // Event handlers
+  // -------------------------------------------------------------------------
+  alphaSlider.addEventListener("input", () => {
+    state.alpha = clamp(Math.pow(10, Number(alphaSlider.value)), ALPHA_MIN, ALPHA_MAX);
+    resetTrail();
+    syncUI();
+  });
+
+  startSlider.addEventListener("input", () => {
+    state.startW = Number(startSlider.value);
+    resetTrail();
+    syncUI();
+  });
+
+  speedSlider.addEventListener("input", () => {
+    state.speed = Number(speedSlider.value);
+    syncUI();
+  });
+
+  document.querySelectorAll("[data-cost]").forEach((btn) => {
+    btn.addEventListener("click", () => setMode(btn.dataset.cost));
+  });
+
+  document.querySelectorAll("[data-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => applyPreset(btn.dataset.preset));
+  });
+
+  playBtn.addEventListener("click", () => {
+    if (state.diverged || state.status === "Converged") {
+      resetTrail();
+    }
+    state.playing = !state.playing;
+    state.status = state.playing ? "Running" : "Paused";
+    state.stepAccumulator = 0;
+    syncUI();
+  });
+
+  $("stepBtn").addEventListener("click", () => {
+    if (state.diverged) return;
+    state.playing = false;
+    stepGD();
+    if (state.status === "Running") state.status = "Paused";
+    syncUI();
+  });
+
+  $("resetBtn").addEventListener("click", () => {
+    resetTrail();
+    syncUI();
+  });
+
+  // Click cue on curve to choose a new start w
+  curveCanvas.addEventListener("click", (e) => {
+    const rect = curveCanvas.getBoundingClientRect();
+    const dims = curveLayout(rect.width, rect.height);
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    if (px < dims.L || px > dims.L + dims.w || py < dims.T || py > dims.T + dims.h) return;
+    const dom = curveDomains();
+    const f = func();
+    const w = clamp(dom.wLo + ((px - dims.L) / dims.w) * (dom.wHi - dom.wLo), f.startRange[0], f.startRange[1]);
+    state.startW = w;
+    state.alpha = state.alpha;
+    startSlider.value = String(w);
+    resetTrail();
+    syncUI();
+  });
+
+  // Hover readout
+  curveCanvas.addEventListener("pointermove", (e) => {
+    const rect = curveCanvas.getBoundingClientRect();
+    const dims = curveLayout(rect.width, rect.height);
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    const dom = curveDomains();
+    const inside = px >= dims.L && px <= dims.L + dims.w && py >= dims.T && py <= dims.T + dims.h;
+    if (!inside) {
+      $("curveHover").textContent = "Hover to inspect · click to move start w";
+      return;
+    }
+    const w = dom.wLo + ((px - dims.L) / dims.w) * (dom.wHi - dom.wLo);
+    const J = func().cost(w);
+    $("curveHover").textContent = `w = ${fmt(w, 2)} · J = ${fmtCost(J)} · click to start here`;
+  });
+
+  curveCanvas.addEventListener("pointerleave", () => {
+    $("curveHover").textContent = "Hover to inspect · click to move start w";
+  });
+
+  let resizeTimer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      markDirty();
+    }, 80);
+  });
+
+  // -------------------------------------------------------------------------
+  // Boot
+  // -------------------------------------------------------------------------
+  setMode("bowl");
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

@@ -11,7 +11,8 @@ visualizations/
 ├── index.html                              # Gallery / landing page
 ├── week1/
 │   ├── 01-cost-function-gradient-descent.html
-│   └── 02-implementing-gradient-descent.html
+│   ├── 02-implementing-gradient-descent.html
+│   └── 03-learning-rate-and-convergence.html
 ├── weekN/                                  # Future lessons grouped by week
 │   └── NN-topic-slug.html
 ├── .nojekyll                               # Tell GitHub Pages to serve files as-is
