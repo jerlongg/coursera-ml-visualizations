@@ -1,0 +1,1555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Implementing Gradient Descent — Interactive Update Lab</title>
+<style>
+  :root {
+    --bg: #060a14;
+    --panel: rgba(13, 22, 40, 0.9);
+    --panel-2: rgba(17, 29, 52, 0.85);
+    --border: rgba(148, 163, 184, 0.16);
+    --border-strong: rgba(148, 163, 184, 0.3);
+    --text: #e6edf7;
+    --muted: #8fa1b9;
+    --dim: #5f7089;
+    --cyan: #22d3ee;
+    --violet: #a78bfa;
+    --amber: #fbbf24;
+    --green: #34d399;
+    --rose: #fb7185;
+    --blue: #60a5fa;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; min-height: 100%; }
+
+  body {
+    background:
+      radial-gradient(1100px 650px at 12% -8%, rgba(34, 211, 238, 0.11), transparent 60%),
+      radial-gradient(1000px 700px at 92% 8%, rgba(167, 139, 250, 0.12), transparent 58%),
+      linear-gradient(180deg, #060a14 0%, #080d19 50%, #060a14 100%);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 26px 24px 40px;
+  }
+
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 16px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: rgba(15, 27, 48, 0.65);
+    color: #a5b4c8;
+    font-size: 12px;
+    font-weight: 650;
+    text-decoration: none;
+    transition: all 0.16s ease;
+  }
+  .back-link:hover {
+    color: #f0f9ff;
+    border-color: rgba(34, 211, 238, 0.5);
+    background: rgba(34, 211, 238, 0.08);
+  }
+
+  header.hero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 18px;
+  }
+
+  .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(25px, 3vw, 38px);
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    background: linear-gradient(95deg, #f8fafc 0%, #bae6fd 45%, #c4b5fd 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .hero p {
+    margin: 9px 0 0;
+    max-width: 780px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.55;
+  }
+
+  .hero-card {
+    border: 1px solid var(--border);
+    background: linear-gradient(145deg, rgba(15, 27, 48, 0.92), rgba(8, 14, 28, 0.92));
+    border-radius: 14px;
+    padding: 12px 16px;
+    min-width: 288px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+  }
+  .hero-card .eyebrow { margin-bottom: 4px; }
+  .hero-card .model-eq {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 17px;
+    color: #fef3c7;
+    min-height: 24px;
+    white-space: nowrap;
+  }
+  .hero-card small {
+    display: block;
+    color: var(--dim);
+    margin-top: 5px;
+    font-size: 11px;
+  }
+  .hero-card small span { color: #cbd5e1; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: rgba(10, 18, 34, 0.72);
+    backdrop-filter: blur(10px);
+    margin-bottom: 18px;
+  }
+  .group { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+  .group-label {
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--dim);
+    font-weight: 800;
+    margin-right: 2px;
+  }
+  .toolbar-note { font-size: 11.5px; color: var(--muted); }
+
+  .pill {
+    appearance: none;
+    border: 1px solid var(--border-strong);
+    background: rgba(30, 41, 59, 0.45);
+    color: #cbd5e1;
+    padding: 7px 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    white-space: nowrap;
+  }
+  .pill:hover {
+    border-color: rgba(34, 211, 238, 0.55);
+    color: #f0f9ff;
+    background: rgba(34, 211, 238, 0.08);
+  }
+  .pill.active {
+    border-color: rgba(34, 211, 238, 0.75);
+    background: linear-gradient(135deg, rgba(34, 211, 238, 0.2), rgba(167, 139, 250, 0.18));
+    color: #f8fafc;
+    box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.12), 0 0 18px rgba(34, 211, 238, 0.1);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+    gap: 16px;
+    align-items: stretch;
+  }
+
+  .card {
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: linear-gradient(160deg, rgba(14, 24, 44, 0.92), rgba(8, 14, 27, 0.9));
+    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    padding: 15px 15px 14px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .card.wide { margin-top: 16px; }
+
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 7px;
+  }
+  .card-kicker {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
+    background: rgba(34, 211, 238, 0.12);
+    border: 1px solid rgba(34, 211, 238, 0.25);
+    color: var(--cyan);
+    font-size: 11px;
+    font-weight: 800;
+    margin-right: 7px;
+    vertical-align: 1px;
+  }
+  .card h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 750;
+    letter-spacing: -0.01em;
+    color: #f1f5f9;
+    display: inline;
+  }
+  .card-sub {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 750;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+  .status-pill::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 8px currentColor;
+  }
+  .status-ready { color: #94a3b8; background: rgba(148, 163, 184, 0.1); border-color: rgba(148, 163, 184, 0.18); }
+  .status-running { color: #22d3ee; background: rgba(34, 211, 238, 0.1); border-color: rgba(34, 211, 238, 0.28); }
+  .status-paused { color: #fbbf24; background: rgba(251, 191, 36, 0.09); border-color: rgba(251, 191, 36, 0.25); }
+  .status-converged { color: #34d399; background: rgba(52, 211, 153, 0.1); border-color: rgba(52, 211, 153, 0.28); }
+  .status-diverged { color: #fb7185; background: rgba(251, 113, 133, 0.1); border-color: rgba(251, 113, 133, 0.3); }
+
+  /* ---- Card 1: live update step ---- */
+  .eq-card {
+    border: 1px solid rgba(148, 163, 184, 0.12);
+    background: rgba(6, 11, 24, 0.55);
+    border-radius: 13px;
+    padding: 10px 12px 11px;
+    margin-top: 8px;
+  }
+  .eq-rule {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    color: #c4b5fd;
+    padding-bottom: 8px;
+    border-bottom: 1px dashed rgba(148, 163, 184, 0.16);
+    margin-bottom: 8px;
+  }
+  .eq-row {
+    display: flex;
+    align-items: baseline;
+    gap: 9px;
+    padding: 6px 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .eq-var {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    font-weight: 800;
+    color: #fef3c7;
+    background: rgba(251, 191, 36, 0.12);
+    border: 1px solid rgba(251, 191, 36, 0.26);
+    flex: 0 0 auto;
+  }
+  .eq-arrow { color: #94a3b8; font-weight: 700; }
+  .eq-expression { color: #dbeafe; overflow-wrap: anywhere; }
+  .eq-expression .n { color: #e2e8f0; }
+  .eq-expression .a { color: #c4b5fd; font-weight: 700; }
+  .eq-expression .g { color: #a5f3fc; }
+  .eq-expression .r { color: #fde68a; font-weight: 750; }
+  .eq-expression .warn-text { color: #fecdd3; }
+
+  .assign-note {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed rgba(148, 163, 184, 0.16);
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--dim);
+  }
+  .assign-key {
+    flex: 0 0 auto;
+    color: #c4b5fd;
+    font-weight: 750;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(167, 139, 250, 0.12);
+    border: 1px solid rgba(167, 139, 250, 0.24);
+    white-space: nowrap;
+  }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .metric {
+    padding: 8px 10px;
+    border: 1px solid rgba(148, 163, 184, 0.11);
+    border-radius: 10px;
+    background: rgba(15, 27, 48, 0.45);
+    min-width: 0;
+  }
+  .metric .k {
+    display: block;
+    color: var(--dim);
+    font-size: 9.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-weight: 750;
+    margin-bottom: 4px;
+    white-space: nowrap;
+  }
+  .metric .v {
+    display: block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    color: #e2e8f0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .metric.grad .v { color: #a5f3fc; }
+
+  .temp-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    margin-top: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+  }
+  .temp-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 9px;
+    border-radius: 9px;
+    border: 1px solid rgba(34, 211, 238, 0.22);
+    background: rgba(34, 211, 238, 0.07);
+    color: #e0f2fe;
+  }
+  .temp-chip .chip-label {
+    color: #67e8f9;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-weight: 800;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+  }
+  .temp-chip.commit {
+    border-color: rgba(251, 191, 36, 0.28);
+    background: rgba(251, 191, 36, 0.07);
+    color: #fef3c7;
+  }
+  .temp-chip.commit .chip-label { color: #fcd34d; }
+  .temp-arrow { color: var(--dim); font-size: 15px; }
+
+  .preview-compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .pc-col {
+    border: 1px solid rgba(148, 163, 184, 0.12);
+    border-radius: 11px;
+    padding: 9px 10px;
+    background: rgba(15, 27, 48, 0.4);
+    min-width: 0;
+  }
+  .pc-col.good { border-color: rgba(251, 191, 36, 0.22); }
+  .pc-col.bad { border-color: rgba(251, 113, 133, 0.22); }
+  .pc-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 9.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.11em;
+    font-weight: 800;
+    margin-bottom: 5px;
+  }
+  .pc-col.good .pc-title { color: #fde68a; }
+  .pc-col.bad .pc-title { color: #fecdd3; }
+  .pc-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 7px currentColor;
+    flex: 0 0 auto;
+  }
+  .pc-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: #e2e8f0;
+    overflow-wrap: anywhere;
+  }
+
+  .hint-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 10px;
+    color: var(--dim);
+    font-size: 11px;
+    line-height: 1.4;
+    flex-wrap: wrap;
+  }
+  .hint-row strong { color: #cbd5e1; }
+
+  /* ---- Card 2: contour + controls ---- */
+  .plot-wrap {
+    position: relative;
+    width: 100%;
+    margin-top: 8px;
+    border-radius: 13px;
+    overflow: hidden;
+    border: 1px solid rgba(148, 163, 184, 0.12);
+    background: rgba(5, 10, 22, 0.6);
+  }
+  #contourCanvas { display: block; width: 100%; cursor: crosshair; touch-action: manipulation; }
+
+  .controls {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin-top: 10px;
+  }
+  .button-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border-strong);
+    background: rgba(30, 41, 59, 0.55);
+    color: #e2e8f0;
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn:hover { border-color: rgba(148, 163, 184, 0.55); background: rgba(51, 65, 85, 0.55); }
+  .btn.primary {
+    border-color: rgba(34, 211, 238, 0.55);
+    background: linear-gradient(135deg, rgba(34, 211, 238, 0.22), rgba(96, 165, 250, 0.16));
+    color: #f0f9ff;
+    box-shadow: 0 0 18px rgba(34, 211, 238, 0.1);
+  }
+  .btn.primary:hover { border-color: rgba(34, 211, 238, 0.85); }
+
+  .control-row {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border: 1px solid rgba(148, 163, 184, 0.11);
+    border-radius: 11px;
+    background: rgba(15, 27, 48, 0.45);
+  }
+  .control-row label { font-size: 11.5px; color: #cbd5e1; font-weight: 650; white-space: nowrap; }
+  .control-row output {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    color: var(--amber);
+    min-width: 42px;
+    text-align: right;
+  }
+  input[type="range"] { width: 100%; accent-color: var(--cyan); height: 18px; cursor: pointer; }
+
+  .preset-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+  .preset-row .pill { padding: 6px 10px; font-size: 11.5px; }
+
+  .toggle-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    padding: 8px 10px;
+    border-radius: 11px;
+    border: 1px solid rgba(148, 163, 184, 0.11);
+    background: rgba(15, 27, 48, 0.4);
+  }
+  .toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 650;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .toggle input { accent-color: var(--cyan); width: 14px; height: 14px; cursor: pointer; }
+  .toggle.sim span { color: #fde68a; }
+  .toggle.seq span { color: #fecdd3; }
+  .toggle-note {
+    margin-left: auto;
+    font-size: 10.5px;
+    color: var(--dim);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    white-space: nowrap;
+  }
+
+  .alert {
+    display: none;
+    padding: 9px 11px;
+    border-radius: 10px;
+    border: 1px solid rgba(251, 113, 133, 0.35);
+    background: rgba(251, 113, 133, 0.08);
+    color: #fecdd3;
+    font-size: 11.5px;
+    line-height: 1.45;
+  }
+  .alert.show { display: block; }
+
+  /* ---- Card 3: live code ---- */
+  .code-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 14px;
+    margin-top: 8px;
+  }
+  .code-panel {
+    border-radius: 14px;
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    background: rgba(5, 10, 22, 0.6);
+    padding: 11px 13px 10px;
+    min-width: 0;
+  }
+  .code-panel.good { border-color: rgba(52, 211, 153, 0.22); }
+  .code-panel.bad { border-color: rgba(251, 113, 133, 0.22); }
+  .code-head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-weight: 800;
+    margin-bottom: 7px;
+  }
+  .code-panel.good .code-head { color: #a7f3d0; }
+  .code-panel.bad .code-head { color: #fecdd3; }
+  .code-head .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 8px currentColor;
+  }
+  .code-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 5px 7px;
+    border-radius: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    line-height: 1.5;
+  }
+  .code-line:nth-child(odd) { background: rgba(30, 41, 59, 0.22); }
+  .code-line code { color: #dbeafe; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .code-line .code-val { color: #fde68a; font-weight: 650; white-space: nowrap; }
+  .code-panel.bad .code-line .code-val { color: #fecdd3; }
+  .code-line.warn { background: rgba(251, 113, 133, 0.09); box-shadow: inset 2px 0 0 rgba(251, 113, 133, 0.6); }
+  .code-line.warn code { color: #ffe4e6; }
+  .code-line.commit { background: rgba(251, 191, 36, 0.06); }
+  .code-panel.good .code-line.commit { background: rgba(52, 211, 153, 0.06); }
+  .code-foot {
+    margin: 8px 2px 0;
+    color: var(--dim);
+    font-size: 11px;
+    line-height: 1.45;
+  }
+
+  footer {
+    margin-top: 16px;
+    color: var(--dim);
+    font-size: 11px;
+    line-height: 1.5;
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  @media (max-width: 980px) {
+    .grid { grid-template-columns: 1fr; }
+    .code-grid { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 620px) {
+    .app { padding: 18px 13px 30px; }
+    .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .toggle-note { margin-left: 0; white-space: normal; }
+    .hero-card { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <a class="back-link" href="../index.html">← All visualizations</a>
+
+  <header class="hero">
+    <div>
+      <div class="eyebrow">Interactive update rule</div>
+      <h1>One Step, Two Parameters, One Moment</h1>
+      <p>
+        Gradient descent never updates <strong>w</strong> and <strong>b</strong> separately. Both new values are computed
+        from the same old point and committed together. Step through the update, or press Play, and watch the correct
+        path race the non-simultaneous one across the cost bowl.
+      </p>
+    </div>
+    <div class="hero-card">
+      <div class="eyebrow">Correct update · current state</div>
+      <div class="model-eq" id="heroEq">w = 0.0000 · b = 0.0000</div>
+      <small>J(w,b) = <span id="heroCost">9.0700</span> &nbsp;·&nbsp; step <span id="heroIter">0</span></small>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="group">
+      <span class="group-label">Start point</span>
+      <button class="pill active" data-start="origin" type="button">Origin (0, 0)</button>
+      <button class="pill" data-start="topleft" type="button">Top left (−0.5, 4.5)</button>
+      <button class="pill" data-start="bottomright" type="button">Bottom right (2.8, −0.8)</button>
+    </div>
+    <div class="group">
+      <span class="group-label">Tip</span>
+      <span class="toolbar-note">Click anywhere on the contour plot to move the start point.</span>
+    </div>
+  </div>
+
+  <main class="grid">
+    <!-- 1. LIVE UPDATE STEP -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2><span class="card-kicker">1</span>One update step, unpacked</h2>
+          <p class="card-sub">The next simultaneous update computed from the current <strong>w</strong> and <strong>b</strong>.</p>
+        </div>
+        <span class="status-pill status-ready" id="statusBadge">Ready</span>
+      </div>
+
+      <div class="eq-card">
+        <div class="eq-rule">w ← w − α · ∂J/∂w &nbsp;&nbsp;·&nbsp;&nbsp; b ← b − α · ∂J/∂b</div>
+        <div class="eq-row">
+          <span class="eq-var">w</span>
+          <span class="eq-arrow">←</span>
+          <span class="eq-expression" id="eqWLine"></span>
+        </div>
+        <div class="eq-row">
+          <span class="eq-var">b</span>
+          <span class="eq-arrow">←</span>
+          <span class="eq-expression" id="eqBLine"></span>
+        </div>
+        <div class="assign-note">
+          <span class="assign-key">= is assignment</span>
+          <span>Evaluate the right-hand side first, then overwrite the variable on the left. It is not a claim that both sides are equal.</span>
+        </div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric"><span class="k">w (old)</span><span class="v" id="mW">0.0000</span></div>
+        <div class="metric"><span class="k">b (old)</span><span class="v" id="mB">0.0000</span></div>
+        <div class="metric grad"><span class="k">∂J/∂w</span><span class="v" id="mDw">−7.0100</span></div>
+        <div class="metric grad"><span class="k">∂J/∂b</span><span class="v" id="mDb">−4.0400</span></div>
+      </div>
+
+      <div class="temp-row">
+        <div class="temp-chip"><span class="chip-label">temp_w</span><span id="chipTW">0.7010</span></div>
+        <div class="temp-chip"><span class="chip-label">temp_b</span><span id="chipTB">0.4040</span></div>
+        <span class="temp-arrow">→</span>
+        <div class="temp-chip commit"><span class="chip-label">commit both</span><span id="chipNew">w = 0.7010 · b = 0.4040</span></div>
+      </div>
+
+      <div class="preview-compare">
+        <div class="pc-col good">
+          <div class="pc-title"><span class="pc-dot"></span>Simultaneous · next step</div>
+          <div class="pc-val" id="pcSim">(w, b) → (0.7010, 0.4040)</div>
+        </div>
+        <div class="pc-col bad">
+          <div class="pc-title"><span class="pc-dot"></span>Non-simultaneous · next step</div>
+          <div class="pc-val" id="pcSeq">(w, b) → (0.7010, 0.2989)</div>
+        </div>
+      </div>
+
+      <div class="hint-row">
+        <span>Learning rate <strong>α</strong> scales the derivative terms into a step size.</span>
+        <span id="costHint">Cost falls each step</span>
+      </div>
+    </section>
+
+    <!-- 2. CONTOUR + CONTROLS -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2><span class="card-kicker">2</span>Two paths on the cost contour</h2>
+          <p class="card-sub">Same start, same α, same number of steps — only the update order differs.</p>
+        </div>
+      </div>
+
+      <div class="plot-wrap" id="plotWrap">
+        <canvas id="contourCanvas" aria-label="Contour plot of the cost function with simultaneous and non-simultaneous gradient descent paths"></canvas>
+      </div>
+
+      <div class="controls">
+        <div class="button-row">
+          <button class="btn primary" id="playBtn" type="button">▶ Play</button>
+          <button class="btn" id="stepBtn" type="button">Step +1</button>
+          <button class="btn" id="resetBtn" type="button">↺ Reset</button>
+        </div>
+
+        <div class="control-row">
+          <label for="alphaSlider">Learning rate α</label>
+          <input id="alphaSlider" type="range" min="0.01" max="0.70" step="0.01" value="0.10">
+          <output id="alphaValue">0.10</output>
+        </div>
+
+        <div class="preset-row">
+          <span class="group-label">Try α</span>
+          <button class="pill" data-alpha="0.01" type="button">0.01 · baby steps</button>
+          <button class="pill active" data-alpha="0.10" type="button">0.10 · steady</button>
+          <button class="pill" data-alpha="0.30" type="button">0.30 · aggressive</button>
+          <button class="pill" data-alpha="0.60" type="button">0.60 · too large</button>
+        </div>
+
+        <div class="toggle-row">
+          <label class="toggle sim"><input type="checkbox" id="showSim" checked><span>Simultaneous (correct)</span></label>
+          <label class="toggle seq"><input type="checkbox" id="showSeq" checked><span>Non-simultaneous (incorrect)</span></label>
+          <span class="toggle-note">J* = 0.0067 at (w*, b*) = (1.90, 1.19)</span>
+        </div>
+
+        <div class="alert" id="alertBox"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 3. LIVE CODE -->
+  <section class="card wide">
+    <div class="card-head">
+      <div>
+        <h2><span class="card-kicker">3</span>The code, line by line</h2>
+        <p class="card-sub">Values are the <em>next</em> step from each method's current state. The non-simultaneous version feeds the updated <strong>w</strong> into the <strong>b</strong> gradient.</p>
+      </div>
+    </div>
+
+    <div class="code-grid">
+      <div class="code-panel good">
+        <div class="code-head"><span class="dot"></span>Correct · simultaneous update</div>
+        <div class="code-line">
+          <code>temp_w = w - alpha * dJ_dw(w, b)</code>
+          <span class="code-val" id="codeTW">= 0.7010</span>
+        </div>
+        <div class="code-line">
+          <code>temp_b = b - alpha * dJ_db(w, b)</code>
+          <span class="code-val" id="codeTB">= 0.4040</span>
+        </div>
+        <div class="code-line commit">
+          <code>w = temp_w</code>
+          <span class="code-val" id="codeW">→ w = 0.7010</span>
+        </div>
+        <div class="code-line commit">
+          <code>b = temp_b</code>
+          <span class="code-val" id="codeB">→ b = 0.4040</span>
+        </div>
+        <p class="code-foot" id="codeGoodFoot">Both derivatives are evaluated at the old point (w, b) = (0.0000, 0.0000); then both assignments happen together.</p>
+      </div>
+
+      <div class="code-panel bad">
+        <div class="code-head"><span class="dot"></span>Incorrect · non-simultaneous</div>
+        <div class="code-line">
+          <code>temp_w = w - alpha * dJ_dw(w, b)</code>
+          <span class="code-val" id="badTW">= 0.7010</span>
+        </div>
+        <div class="code-line warn">
+          <code>w = temp_w</code>
+          <span class="code-val" id="badW">→ w = 0.7010 (updated)</span>
+        </div>
+        <div class="code-line warn">
+          <code>temp_b = b - alpha * dJ_db(w, b)</code>
+          <span class="code-val" id="badTB">= 0.2988</span>
+        </div>
+        <div class="code-line commit">
+          <code>b = temp_b</code>
+          <span class="code-val" id="badB">→ b = 0.2988</span>
+        </div>
+        <p class="code-foot" id="codeBadFoot">The b gradient is evaluated at the NEW w = 0.7010 and old b = 0.0000, giving ∂J/∂b = −2.9884 instead of −4.0400.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Companion visualization for the gradient descent update rule and simultaneous parameter updates.</span>
+    <span>w ← w − α ∂J/∂w &nbsp;·&nbsp; b ← b − α ∂J/∂b</span>
+  </footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  // -------------------------------------------------------------------------
+  // Dataset: five training examples near the line y = 2x + 1
+  //   J(w,b) = (1 / 2m) * sum_i (w * x_i + b - y_i)^2
+  // The optimum is (w*, b*) = (1.90, 1.19) with J* = 0.0067.
+  // -------------------------------------------------------------------------
+  const X = [0.5, 1.0, 1.5, 2.0, 2.5];
+  const Y = [2.1, 3.0, 4.2, 5.1, 5.8];
+  const M = X.length;
+
+  const mean = (arr) => arr.reduce((s, v) => s + v, 0) / arr.length;
+  const A11 = mean(X.map((v) => v * v));    // mean(x^2)
+  const A12 = mean(X);                      // mean(x)
+  const A22 = 1;
+  const detA = A11 * A22 - A12 * A12;
+  const c1 = mean(X.map((x, i) => x * Y[i]));
+  const c0 = mean(Y);
+
+  // Exact minimizer from the normal equations A * theta = c.
+  const optW = (A22 * c1 - A12 * c0) / detA;
+  const optB = (A11 * c0 - A12 * c1) / detA;
+
+  function grads(w, b) {
+    let dw = 0, db = 0;
+    for (let i = 0; i < M; i++) {
+      const e = w * X[i] + b - Y[i];
+      dw += e * X[i];
+      db += e;
+    }
+    return [dw / M, db / M];
+  }
+
+  function cost(w, b) {
+    let s = 0;
+    for (let i = 0; i < M; i++) {
+      const e = w * X[i] + b - Y[i];
+      s += e * e;
+    }
+    return s / (2 * M);
+  }
+
+  // Same cost, written as a quadratic form around the minimum (fast for pixels).
+  const JSTAR = cost(optW, optB);
+  function costFast(w, b) {
+    const dw = w - optW, db = b - optB;
+    return JSTAR + 0.5 * (A11 * dw * dw + 2 * A12 * dw * db + A22 * db * db);
+  }
+
+  const VIEW = { wMin: -0.9, wMax: 3.1, bMin: -1.4, bMax: 5.8 };
+  const JMAX = Math.max(
+    costFast(VIEW.wMin, VIEW.bMin),
+    costFast(VIEW.wMin, VIEW.bMax),
+    costFast(VIEW.wMax, VIEW.bMin),
+    costFast(VIEW.wMax, VIEW.bMax)
+  );
+
+  const TOL = 1e-4;
+  const MAX_ITER = 2000;
+  const MINUS = "\u2212";
+
+  // -------------------------------------------------------------------------
+  // State
+  // -------------------------------------------------------------------------
+  const state = {
+    alpha: 0.10,
+    startW: 0,
+    startB: 0,
+    sim: { w: 0, b: 0, path: [[0, 0]], status: "active" }, // status: active | converged | diverged
+    seq: { w: 0, b: 0, path: [[0, 0]], status: "active" },
+    iter: 0,
+    playing: false,
+    showSim: true,
+    showSeq: true,
+    timer: null
+  };
+
+  // -------------------------------------------------------------------------
+  // DOM references
+  // -------------------------------------------------------------------------
+  const $ = (id) => document.getElementById(id);
+  const heroEq = $("heroEq"), heroCost = $("heroCost"), heroIter = $("heroIter");
+  const statusBadge = $("statusBadge");
+  const eqWLine = $("eqWLine"), eqBLine = $("eqBLine");
+  const mW = $("mW"), mB = $("mB"), mDw = $("mDw"), mDb = $("mDb");
+  const chipTW = $("chipTW"), chipTB = $("chipTB"), chipNew = $("chipNew");
+  const pcSim = $("pcSim"), pcSeq = $("pcSeq");
+  const costHint = $("costHint");
+  const plotWrap = $("plotWrap");
+  const canvas = $("contourCanvas");
+  const ctx = canvas.getContext("2d");
+  const playBtn = $("playBtn"), stepBtn = $("stepBtn"), resetBtn = $("resetBtn");
+  const alphaSlider = $("alphaSlider"), alphaValue = $("alphaValue");
+  const showSim = $("showSim"), showSeq = $("showSeq");
+  const alertBox = $("alertBox");
+  const codeTW = $("codeTW"), codeTB = $("codeTB"), codeW = $("codeW"), codeB = $("codeB"), codeGoodFoot = $("codeGoodFoot");
+  const badTW = $("badTW"), badW = $("badW"), badTB = $("badTB"), badB = $("badB"), codeBadFoot = $("codeBadFoot");
+
+  // -------------------------------------------------------------------------
+  // Formatting helpers
+  // -------------------------------------------------------------------------
+  function fmt(x, digits = 4) {
+    if (!Number.isFinite(x)) return "\u221e";
+    let s;
+    if (Math.abs(x) >= 1000) s = x.toExponential(2);
+    else s = x.toFixed(digits);
+    s = s.replace("-", MINUS);
+    if (parseFloat(s.replace(MINUS, "-")) === 0 && s.indexOf(MINUS) === 0) s = s.slice(1);
+    return s;
+  }
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+  // -------------------------------------------------------------------------
+  // Update steps and status
+  // -------------------------------------------------------------------------
+  function overallStatus() {
+    if (state.sim.status === "diverged" || state.seq.status === "diverged") return "diverged";
+    if (state.sim.status === "converged" && state.seq.status === "converged") return "converged";
+    if (state.iter >= MAX_ITER) return "stopped";
+    if (state.playing) return "running";
+    return state.iter === 0 ? "ready" : "paused";
+  }
+
+  function advance(algo, alpha) {
+    if (algo.status !== "active") return;
+
+    const [dw0, db0] = grads(algo.w, algo.b);
+    let tempW, stepW, stepB;
+    let tempB;
+
+    if (algo === state.sim) {
+      // CORRECT: both gradients are evaluated at the old (w, b).
+      tempW = algo.w - alpha * dw0;
+      tempB = algo.b - alpha * db0;
+      stepW = Math.abs(tempW - algo.w);
+      stepB = Math.abs(tempB - algo.b);
+    } else {
+      // INCORRECT: overwrite w first, then evaluate dJ/db at the NEW w.
+      tempW = algo.w - alpha * dw0;
+      stepW = Math.abs(tempW - algo.w);
+      const [, dbNew] = grads(tempW, algo.b);
+      tempB = algo.b - alpha * dbNew;
+      stepB = Math.abs(tempB - algo.b);
+    }
+
+    if (!Number.isFinite(tempW) || !Number.isFinite(tempB) ||
+        Math.abs(tempW) > 1e3 || Math.abs(tempB) > 1e3) {
+      algo.status = "diverged";
+      return;
+    }
+    const c = cost(tempW, tempB);
+    if (!Number.isFinite(c) || c > 1e9) {
+      algo.status = "diverged";
+      return;
+    }
+
+    algo.w = tempW;
+    algo.b = tempB;
+    if (Math.abs(tempW) <= 50 && Math.abs(tempB) <= 50) {
+      algo.path.push([algo.w, algo.b]);
+    }
+    if (Math.max(stepW, stepB) < TOL) algo.status = "converged";
+  }
+
+  function doStep() {
+    if (state.iter >= MAX_ITER) return false;
+    advance(state.sim, state.alpha);
+    advance(state.seq, state.alpha);
+    state.iter += 1;
+    render();
+    const st = overallStatus();
+    return !(st === "converged" || st === "diverged" || state.iter >= MAX_ITER);
+  }
+
+  function stopTimer() {
+    if (state.timer !== null) {
+      clearInterval(state.timer);
+      state.timer = null;
+    }
+  }
+
+  function stopPlaying() {
+    stopTimer();
+    state.playing = false;
+  }
+
+  function setPlaying(on) {
+    stopTimer();
+    state.playing = on;
+    if (on) {
+      state.timer = setInterval(() => {
+        if (!doStep()) {
+          stopPlaying();
+          render();
+        }
+      }, 90);
+    }
+    render();
+  }
+
+  function togglePlay() {
+    if (state.playing) {
+      stopPlaying();
+      render();
+      return;
+    }
+    const st = overallStatus();
+    if (st === "converged" || st === "diverged" || st === "stopped") resetRun();
+    setPlaying(true);
+  }
+
+  function resetRun() {
+    stopPlaying();
+    state.sim = { w: state.startW, b: state.startB, path: [[state.startW, state.startB]], status: "active" };
+    state.seq = { w: state.startW, b: state.startB, path: [[state.startW, state.startB]], status: "active" };
+    state.iter = 0;
+    render();
+  }
+
+  function setStart(w, b, presetKey) {
+    state.startW = w;
+    state.startB = b;
+    document.querySelectorAll("[data-start]").forEach((btn) => {
+      btn.classList.toggle("active", presetKey !== null && btn.dataset.start === presetKey);
+    });
+    resetRun();
+  }
+
+  // -------------------------------------------------------------------------
+  // Next-step previews (for live text panels)
+  // -------------------------------------------------------------------------
+  function previewSim(algo) {
+    const [dw, db] = grads(algo.w, algo.b);
+    return { dw, db, tempW: algo.w - state.alpha * dw, tempB: algo.b - state.alpha * db };
+  }
+
+  function previewSeq(algo) {
+    const [dwOld, dbOld] = grads(algo.w, algo.b);
+    const tempW = algo.w - state.alpha * dwOld;
+    const [, dbNew] = grads(tempW, algo.b);
+    const tempB = algo.b - state.alpha * dbNew;
+    return { dwOld, dbOld, tempW, dbNew, tempB };
+  }
+
+  // -------------------------------------------------------------------------
+  // Text / panels update
+  // -------------------------------------------------------------------------
+  function updateText() {
+    const sim = state.sim, seq = state.seq;
+    const st = overallStatus();
+
+    heroEq.textContent = `w = ${fmt(sim.w)} · b = ${fmt(sim.b)}`;
+    heroCost.textContent = fmt(cost(sim.w, sim.b));
+    heroIter.textContent = String(state.iter);
+    playBtn.textContent = state.playing ? "⏸ Pause" : "▶ Play";
+
+    const badgeMap = {
+      ready: ["status-ready", "Ready"],
+      running: ["status-running", "Running"],
+      paused: ["status-paused", "Paused"],
+      converged: ["status-converged", "Converged"],
+      diverged: ["status-diverged", "Diverged"],
+      stopped: ["status-paused", "Step cap"]
+    };
+    const [badgeClass, badgeLabel] = badgeMap[st];
+    statusBadge.className = "status-pill " + badgeClass;
+    statusBadge.textContent = badgeLabel;
+
+    const ps = previewSim(sim);
+    const pq = previewSeq(seq);
+    pcSim.textContent = sim.status === "diverged"
+      ? "stopped (diverged)"
+      : `(w, b) → (${fmt(ps.tempW)}, ${fmt(ps.tempB)})`;
+    pcSeq.textContent = seq.status === "diverged"
+      ? "stopped (diverged)"
+      : `(w, b) → (${fmt(pq.tempW)}, ${fmt(pq.tempB)})`;
+
+    // --- Card 1 equations (simultaneous preview) ---
+    if (sim.status === "diverged") {
+      eqWLine.innerHTML = `<span class="warn-text">update diverged — no further steps</span>`;
+      eqBLine.innerHTML = `<span class="warn-text">try a smaller α (currently ${fmt(state.alpha, 2)})</span>`;
+      mW.textContent = fmt(sim.w);
+      mB.textContent = fmt(sim.b);
+      mDw.textContent = "—";
+      mDb.textContent = "—";
+      chipTW.textContent = "—";
+      chipTB.textContent = "—";
+      chipNew.textContent = "stopped";
+    } else {
+      eqWLine.innerHTML =
+        `<span class="n">${fmt(sim.w)}</span> ${MINUS} <span class="a">${fmt(state.alpha, 2)}</span> × (<span class="g">${fmt(ps.dw)}</span>) = <span class="r">${fmt(ps.tempW)}</span>`;
+      eqBLine.innerHTML =
+        `<span class="n">${fmt(sim.b)}</span> ${MINUS} <span class="a">${fmt(state.alpha, 2)}</span> × (<span class="g">${fmt(ps.db)}</span>) = <span class="r">${fmt(ps.tempB)}</span>`;
+      mW.textContent = fmt(sim.w);
+      mB.textContent = fmt(sim.b);
+      mDw.textContent = fmt(ps.dw);
+      mDb.textContent = fmt(ps.db);
+      chipTW.textContent = fmt(ps.tempW);
+      chipTB.textContent = fmt(ps.tempB);
+      chipNew.textContent = `w = ${fmt(ps.tempW)} · b = ${fmt(ps.tempB)}`;
+    }
+
+    costHint.textContent = `Cost: ${fmt(cost(sim.w, sim.b))} (start: ${fmt(cost(state.startW, state.startB))})`;
+
+    // --- Card 3 live code panels ---
+    if (sim.status === "diverged") {
+      codeTW.textContent = codeTB.textContent = codeW.textContent = codeB.textContent = "—";
+      codeGoodFoot.textContent = "Stopped: the simultaneous update diverged.";
+    } else {
+      codeTW.textContent = `= ${fmt(ps.tempW)}`;
+      codeTB.textContent = `= ${fmt(ps.tempB)}`;
+      codeW.textContent = `→ w = ${fmt(ps.tempW)}`;
+      codeB.textContent = `→ b = ${fmt(ps.tempB)}`;
+      codeGoodFoot.textContent =
+        `Both derivatives are evaluated at the old point (w, b) = (${fmt(sim.w)}, ${fmt(sim.b)}); then both assignments happen together.`;
+    }
+
+    if (seq.status === "diverged") {
+      badTW.textContent = badW.textContent = badTB.textContent = badB.textContent = "—";
+      codeBadFoot.textContent = "Stopped: the non-simultaneous update diverged.";
+    } else {
+      badTW.textContent = `= ${fmt(pq.tempW)}`;
+      badW.textContent = `→ w = ${fmt(pq.tempW)} (updated)`;
+      badTB.textContent = `= ${fmt(pq.tempB)}`;
+      badB.textContent = `→ b = ${fmt(pq.tempB)}`;
+      codeBadFoot.textContent =
+        `The b gradient is evaluated at the NEW w = ${fmt(pq.tempW)} and old b = ${fmt(seq.b)}, giving ∂J/∂b = ${fmt(pq.dbNew)} instead of ${fmt(pq.dbOld)}.`;
+    }
+
+    // --- Alert box ---
+    let msg = "";
+    if (sim.status === "diverged") {
+      msg = `Diverged — α = ${fmt(state.alpha, 2)} is too large. The update overshoots the minimum and the parameters grow without bound. Try a smaller learning rate.`;
+    } else if (seq.status === "diverged") {
+      msg = `The non-simultaneous path diverged — α = ${fmt(state.alpha, 2)} is too large.`;
+    } else if (state.iter >= MAX_ITER) {
+      msg = `Stopped at the ${MAX_ITER}-step cap — α = ${fmt(state.alpha, 2)} takes very small steps. Press Play to continue or pick a larger α.`;
+    }
+    alertBox.textContent = msg;
+    alertBox.classList.toggle("show", Boolean(msg));
+  }
+
+  // -------------------------------------------------------------------------
+  // Canvas drawing
+  // -------------------------------------------------------------------------
+  const view = { W: 0, H: 0, dpr: 1 };
+  let heatCanvas = null;
+
+  const STOPS = [
+    [0.00, [14, 116, 144]],
+    [0.28, [21, 94, 117]],
+    [0.55, [109, 40, 217]],
+    [0.80, [217, 119, 6]],
+    [1.00, [225, 29, 72]]
+  ];
+  const DARK = [7, 12, 24];
+  const DIM = 0.64;
+
+  function heatColor(t) {
+    t = clamp(t, 0, 1);
+    let i = 1;
+    while (i < STOPS.length - 1 && t > STOPS[i][0]) i++;
+    const [t0, c0c] = STOPS[i - 1];
+    const [t1, c1c] = STOPS[i];
+    const u = (t - t0) / (t1 - t0 || 1);
+    return [0, 1, 2].map((k) => {
+      const v = c0c[k] + (c1c[k] - c0c[k]) * u;
+      return Math.round(DARK[k] + (v - DARK[k]) * DIM);
+    });
+  }
+
+  function buildHeatmap() {
+    const hw = 180, hh = 150;
+    heatCanvas = document.createElement("canvas");
+    heatCanvas.width = hw;
+    heatCanvas.height = hh;
+    const hctx = heatCanvas.getContext("2d");
+    const img = hctx.createImageData(hw, hh);
+    const denom = Math.log(JMAX / JSTAR);
+    let p = 0;
+    for (let j = 0; j < hh; j++) {
+      // top row corresponds to bMax
+      const b = VIEW.bMax - ((j + 0.5) / hh) * (VIEW.bMax - VIEW.bMin);
+      for (let i = 0; i < hw; i++) {
+        const w = VIEW.wMin + ((i + 0.5) / hw) * (VIEW.wMax - VIEW.wMin);
+        const c = costFast(w, b);
+        const t = Math.log(Math.max(c, JSTAR) / JSTAR) / denom;
+        const [r, g, bl] = heatColor(t);
+        img.data[p++] = r;
+        img.data[p++] = g;
+        img.data[p++] = bl;
+        img.data[p++] = 255;
+      }
+    }
+    hctx.putImageData(img, 0, 0);
+  }
+
+  function plotRect() {
+    const pad = { l: 54, r: 16, t: 16, b: 40 };
+    return {
+      x: pad.l,
+      y: pad.t,
+      w: Math.max(10, view.W - pad.l - pad.r),
+      h: Math.max(10, view.H - pad.t - pad.b)
+    };
+  }
+
+  function toPx(w, b, r) {
+    return {
+      x: r.x + ((w - VIEW.wMin) / (VIEW.wMax - VIEW.wMin)) * r.w,
+      y: r.y + r.h - ((b - VIEW.bMin) / (VIEW.bMax - VIEW.bMin)) * r.h
+    };
+  }
+
+  function toData(px, py, r) {
+    return {
+      w: VIEW.wMin + ((px - r.x) / r.w) * (VIEW.wMax - VIEW.wMin),
+      b: VIEW.bMin + ((r.y + r.h - py) / r.h) * (VIEW.bMax - VIEW.bMin)
+    };
+  }
+
+  function drawContours(r) {
+    const tr = A11 + A22;
+    const disc = Math.sqrt(Math.max(0, tr * tr - 4 * detA));
+    const lam1 = (tr + disc) / 2;   // larger eigenvalue
+    const lam2 = (tr - disc) / 2;   // smaller eigenvalue
+    let v1 = [A12, lam1 - A11];
+    const n1 = Math.hypot(v1[0], v1[1]) || 1;
+    v1 = [v1[0] / n1, v1[1] / n1];
+    const v2 = [-v1[1], v1[0]];
+
+    const first = JSTAR * 1.12;
+    const last = JMAX * 0.82;
+    ctx.lineWidth = 1;
+    for (let k = 0; k < 9; k++) {
+      const L = first * Math.pow(last / first, k / 8);
+      const rad = Math.sqrt(2 * (L - JSTAR));
+      const a1 = rad / Math.sqrt(lam1);
+      const a2 = rad / Math.sqrt(lam2);
+      ctx.beginPath();
+      for (let j = 0; j <= 96; j++) {
+        const th = (j / 96) * Math.PI * 2;
+        const dw = a1 * Math.cos(th) * v1[0] + a2 * Math.sin(th) * v2[0];
+        const db = a1 * Math.cos(th) * v1[1] + a2 * Math.sin(th) * v2[1];
+        const pt = toPx(optW + dw, optB + db, r);
+        if (j === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+      }
+      ctx.closePath();
+      ctx.strokeStyle = k === 0 ? "rgba(240, 249, 255, 0.34)" : "rgba(226, 232, 240, 0.2)";
+      ctx.stroke();
+    }
+  }
+
+  function drawTrajectory(path, r, opts) {
+    if (!path.length) return;
+    ctx.beginPath();
+    for (let i = 0; i < path.length; i++) {
+      const p = toPx(path[i][0], path[i][1], r);
+      if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+    }
+    ctx.strokeStyle = opts.color;
+    ctx.lineWidth = opts.width;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.setLineDash(opts.dash || []);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const n = path.length;
+    const every = n > 64 ? Math.ceil(n / 64) : 1;
+    ctx.fillStyle = opts.color;
+    for (let i = 0; i < n; i++) {
+      if (i % every !== 0 && i !== n - 1) continue;
+      const p = toPx(path[i][0], path[i][1], r);
+      if (opts.shape === "diamond") {
+        const s = opts.size;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y - s);
+        ctx.lineTo(p.x + s, p.y);
+        ctx.lineTo(p.x, p.y + s);
+        ctx.lineTo(p.x - s, p.y);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, opts.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Highlight the latest point.
+    const last = toPx(path[n - 1][0], path[n - 1][1], r);
+    ctx.beginPath();
+    ctx.arc(last.x, last.y, opts.ring, 0, Math.PI * 2);
+    ctx.strokeStyle = opts.ringColor;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  function drawAxes(r) {
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.3)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
+
+    ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+    ctx.fillStyle = "#8fa1b9";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    for (let w = -0.5; w <= 3.01; w += 0.5) {
+      const x = toPx(w, 0, r).x;
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.4)";
+      ctx.beginPath();
+      ctx.moveTo(x, r.y + r.h);
+      ctx.lineTo(x, r.y + r.h + 5);
+      ctx.stroke();
+      ctx.fillText(w.toFixed(1), x, r.y + r.h + 8);
+    }
+
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    for (let b = -1; b <= 5.01; b += 1) {
+      const y = toPx(0, b, r).y;
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.4)";
+      ctx.beginPath();
+      ctx.moveTo(r.x - 5, y);
+      ctx.lineTo(r.x, y);
+      ctx.stroke();
+      ctx.fillText(String(b), r.x - 9, y);
+    }
+
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "600 11.5px ui-sans-serif, system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    ctx.fillText("w (slope) →", r.x + r.w / 2, view.H - 6);
+
+    ctx.save();
+    ctx.translate(13, r.y + r.h / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("b (intercept) →", 0, 0);
+    ctx.restore();
+  }
+
+  function drawContour() {
+    if (!view.W || !view.H) return;
+    ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+    ctx.clearRect(0, 0, view.W, view.H);
+    const r = plotRect();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(r.x, r.y, r.w, r.h);
+    ctx.clip();
+
+    if (heatCanvas) {
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(heatCanvas, r.x, r.y, r.w, r.h);
+    }
+    drawContours(r);
+
+    // Non-simultaneous path first (dashed rose diamonds), then the correct path on top.
+    if (state.showSeq) {
+      drawTrajectory(state.seq.path, r, {
+        color: "#fb7185", width: 2, dash: [6, 4], shape: "diamond",
+        size: 2.6, ring: 4.5, ringColor: "#fecdd3"
+      });
+    }
+    if (state.showSim) {
+      drawTrajectory(state.sim.path, r, {
+        color: "#fbbf24", width: 2.4, shape: "circle",
+        size: 2.7, ring: 6, ringColor: "#fef3c7"
+      });
+    }
+
+    // Start point: white ring.
+    const sp = toPx(state.startW, state.startB, r);
+    ctx.beginPath();
+    ctx.arc(sp.x, sp.y, 6, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(240, 249, 255, 0.92)";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // Minimum marker.
+    const op = toPx(optW, optB, r);
+    ctx.strokeStyle = "#34d399";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(op.x, op.y, 4.5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(op.x - 8, op.y);
+    ctx.lineTo(op.x + 8, op.y);
+    ctx.moveTo(op.x, op.y - 8);
+    ctx.lineTo(op.x, op.y + 8);
+    ctx.stroke();
+    ctx.restore();
+
+    drawAxes(r);
+  }
+
+  function resizeCanvas() {
+    const cssW = Math.max(280, plotWrap.clientWidth || 620);
+    const cssH = Math.max(330, Math.min(500, Math.round(cssW * 0.78)));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    view.W = cssW;
+    view.H = cssH;
+    view.dpr = dpr;
+    canvas.style.height = cssH + "px";
+    canvas.width = Math.round(cssW * dpr);
+    canvas.height = Math.round(cssH * dpr);
+    drawContour();
+  }
+
+  // -------------------------------------------------------------------------
+  // Render (text + canvas)
+  // -------------------------------------------------------------------------
+  function render() {
+    updateText();
+    drawContour();
+  }
+
+  // -------------------------------------------------------------------------
+  // Events
+  // -------------------------------------------------------------------------
+  playBtn.addEventListener("click", togglePlay);
+
+  stepBtn.addEventListener("click", () => {
+    if (state.playing) stopPlaying();
+    const st = overallStatus();
+    if (st === "converged" || st === "diverged" || st === "stopped") resetRun();
+    doStep();
+  });
+
+  resetBtn.addEventListener("click", resetRun);
+
+  alphaSlider.addEventListener("input", () => {
+    state.alpha = parseFloat(alphaSlider.value);
+    syncAlphaUI(true);
+  });
+
+  document.querySelectorAll("[data-alpha]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.alpha = parseFloat(btn.dataset.alpha);
+      syncAlphaUI(true);
+    });
+  });
+
+  document.querySelectorAll("[data-start]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const presets = {
+        origin: [0, 0],
+        topleft: [-0.5, 4.5],
+        bottomright: [2.8, -0.8]
+      };
+      const [w, b] = presets[btn.dataset.start];
+      setStart(w, b, btn.dataset.start);
+    });
+  });
+
+  showSim.addEventListener("change", () => {
+    state.showSim = showSim.checked;
+    render();
+  });
+  showSeq.addEventListener("change", () => {
+    state.showSeq = showSeq.checked;
+    render();
+  });
+
+  canvas.addEventListener("click", (e) => {
+    const box = canvas.getBoundingClientRect();
+    const x = (e.clientX - box.left) * (view.W / box.width);
+    const y = (e.clientY - box.top) * (view.H / box.height);
+    const r = plotRect();
+    if (x < r.x || x > r.x + r.w || y < r.y || y > r.y + r.h) return;
+    const d = toData(x, y, r);
+    setStart(clamp(d.w, VIEW.wMin, VIEW.wMax), clamp(d.b, VIEW.bMin, VIEW.bMax), null);
+  });
+
+  function syncAlphaUI(reset) {
+    alphaValue.textContent = state.alpha.toFixed(2);
+    alphaSlider.value = state.alpha.toFixed(2);
+    document.querySelectorAll("[data-alpha]").forEach((btn) => {
+      btn.classList.toggle("active", Math.abs(parseFloat(btn.dataset.alpha) - state.alpha) < 1e-9);
+    });
+    if (reset) resetRun();
+  }
+
+  window.addEventListener("resize", () => {
+    resizeCanvas();
+  });
+
+  // -------------------------------------------------------------------------
+  // Boot
+  // -------------------------------------------------------------------------
+  buildHeatmap();
+  syncAlphaUI(false);
+  resizeCanvas();
+  render();
+
+  // Expose a tiny handle for quick console experiments / tests.
+  window.__gdLab = { state, doStep, resetRun, setStart, render };
+})();
+</script>
+</body>
+</html>

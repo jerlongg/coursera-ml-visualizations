@@ -10,7 +10,8 @@ The site is pure static HTML/CSS/JavaScript. Every visualization is a single HTM
 visualizations/
 ├── index.html                              # Gallery / landing page
 ├── week1/
-│   └── 01-cost-function-gradient-descent.html
+│   ├── 01-cost-function-gradient-descent.html
+│   └── 02-implementing-gradient-descent.html
 ├── weekN/                                  # Future lessons grouped by week
 │   └── NN-topic-slug.html
 ├── .nojekyll                               # Tell GitHub Pages to serve files as-is
