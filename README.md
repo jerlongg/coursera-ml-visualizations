@@ -13,6 +13,8 @@ visualizations/
 │   ├── 01-cost-function-gradient-descent.html
 │   ├── 02-implementing-gradient-descent.html
 │   └── 03-learning-rate-and-convergence.html
+├── week2/
+│   └── 01-feature-scaling.html
 ├── weekN/                                  # Future lessons grouped by week
 │   └── NN-topic-slug.html
 ├── .nojekyll                               # Tell GitHub Pages to serve files as-is

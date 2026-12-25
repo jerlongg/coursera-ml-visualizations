@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Feature Scaling &amp; Gradient Descent — Interactive Lab</title>
+<style>
+  :root {
+    --bg: #060a14;
+    --border: rgba(148, 163, 184, 0.16);
+    --border-strong: rgba(148, 163, 184, 0.3);
+    --text: #e6edf7;
+    --muted: #91a3ba;
+    --dim: #61738c;
+    --cyan: #22d3ee;
+    --violet: #a78bfa;
+    --amber: #fbbf24;
+    --green: #34d399;
+    --rose: #fb7185;
+    --blue: #60a5fa;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; min-height: 100%; }
+  body {
+    background:
+      radial-gradient(1100px 650px at 10% -8%, rgba(34, 211, 238, 0.11), transparent 60%),
+      radial-gradient(1000px 700px at 94% 8%, rgba(167, 139, 250, 0.12), transparent 58%),
+      linear-gradient(180deg, #060a14 0%, #080d19 52%, #060a14 100%);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .app { max-width: 1420px; margin: 0 auto; padding: 26px 24px 42px; }
+  .back-link {
+    display: inline-flex; align-items: center; gap: 6px; margin-bottom: 16px;
+    padding: 6px 11px; border-radius: 999px; border: 1px solid var(--border);
+    background: rgba(15, 27, 48, 0.65); color: #a5b4c8; font-size: 12px;
+    font-weight: 650; text-decoration: none; transition: all 0.16s ease;
+  }
+  .back-link:hover { color: #f0f9ff; border-color: rgba(34, 211, 238, 0.5); background: rgba(34, 211, 238, 0.08); }
+  .hero { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 18px; }
+  .eyebrow { font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--cyan); font-weight: 800; margin-bottom: 8px; }
+  h1 {
+    margin: 0; font-size: clamp(25px, 3vw, 38px); line-height: 1.08; letter-spacing: -0.025em;
+    background: linear-gradient(95deg, #f8fafc 0%, #bae6fd 45%, #c4b5fd 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hero p { margin: 9px 0 0; max-width: 780px; color: var(--muted); font-size: 14px; line-height: 1.55; }
+  .hero-card {
+    border: 1px solid var(--border);
+    background: linear-gradient(145deg, rgba(15, 27, 48, 0.92), rgba(8, 14, 28, 0.92));
+    border-radius: 14px; padding: 12px 16px; min-width: 300px; max-width: 530px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+  }
+  .hero-card .eyebrow { margin-bottom: 4px; }
+  .hero-card .model-eq { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; line-height: 1.5; color: #fef3c7; }
+  .hero-card small { display: block; color: var(--dim); margin-top: 5px; font-size: 11px; }
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between;
+    padding: 12px 14px; border: 1px solid var(--border); border-radius: 16px;
+    background: rgba(10, 18, 34, 0.72); backdrop-filter: blur(10px); margin-bottom: 16px;
+  }
+  .group { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+  .group-label { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); font-weight: 800; margin-right: 2px; }
+  .btn {
+    appearance: none; border: 1px solid var(--border-strong); background: rgba(30, 41, 59, 0.55);
+    color: #e2e8f0; padding: 8px 12px; border-radius: 10px; font-size: 12.5px; font-weight: 700;
+    cursor: pointer; transition: all 0.16s ease; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn:hover { border-color: rgba(148, 163, 184, 0.55); background: rgba(51, 65, 85, 0.55); }
+  .btn.primary {
+    border-color: rgba(34, 211, 238, 0.55);
+    background: linear-gradient(135deg, rgba(34, 211, 238, 0.22), rgba(96, 165, 250, 0.16));
+    color: #f0f9ff; box-shadow: 0 0 18px rgba(34, 211, 238, 0.1);
+  }
+  .btn.primary:hover { border-color: rgba(34, 211, 238, 0.85); }
+  .speed { display: flex; align-items: center; gap: 9px; padding: 6px 10px; border: 1px solid rgba(148, 163, 184, 0.12); border-radius: 10px; background: rgba(15, 27, 48, 0.5); }
+  .speed label { font-size: 11.5px; color: #cbd5e1; font-weight: 650; white-space: nowrap; }
+  .speed output { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; color: var(--amber); min-width: 26px; text-align: right; }
+  input[type="range"] { accent-color: var(--cyan); cursor: pointer; width: 100%; height: 18px; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+  .card {
+    border: 1px solid var(--border); border-radius: 18px;
+    background: linear-gradient(160deg, rgba(14, 24, 44, 0.92), rgba(8, 14, 27, 0.9));
+    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    padding: 15px 15px 14px; min-width: 0; display: flex; flex-direction: column;
+  }
+  .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 7px; }
+  .card h2 { margin: 0; font-size: 15px; font-weight: 750; letter-spacing: -0.01em; color: #f1f5f9; display: inline; }
+  .card-kicker {
+    display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
+    border-radius: 7px; background: rgba(34, 211, 238, 0.12); border: 1px solid rgba(34, 211, 238, 0.25);
+    color: var(--cyan); font-size: 11px; font-weight: 800; margin-right: 7px; vertical-align: 1px;
+  }
+  .card-sub { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+    font-size: 11px; font-weight: 750; border: 1px solid transparent; white-space: nowrap;
+  }
+  .status-pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
+  .pill-stretched { color: #fb7185; background: rgba(251, 113, 133, 0.1); border-color: rgba(251, 113, 133, 0.28); }
+  .pill-round { color: #34d399; background: rgba(52, 211, 153, 0.1); border-color: rgba(52, 211, 153, 0.28); }
+  .canvas-wrap { position: relative; width: 100%; border-radius: 12px; overflow: hidden; background: rgba(5, 10, 22, 0.55); border: 1px solid rgba(148, 163, 184, 0.1); margin-top: 8px; }
+  canvas { display: block; width: 100%; height: 430px; }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+  .metric { padding: 8px 9px; border: 1px solid rgba(148, 163, 184, 0.11); border-radius: 10px; background: rgba(15, 27, 48, 0.45); min-width: 0; }
+  .metric .k { display: block; color: var(--dim); font-size: 9.5px; letter-spacing: 0.05em; font-weight: 700; margin-bottom: 4px; white-space: nowrap; }
+  .metric .v { display: block; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; color: #e0f2fe; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .metric.step .v { color: var(--amber); }
+  .metric.dist .v { color: #a5f3fc; }
+  .hint-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; color: var(--dim); font-size: 11px; line-height: 1.35; flex-wrap: wrap; }
+  .mini-legend { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 10.5px; flex-wrap: wrap; }
+  .mini-legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 4px; }
+  .watch-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+  .watch-card {
+    border: 1px solid var(--border); border-radius: 16px;
+    background: linear-gradient(160deg, rgba(14, 24, 44, 0.82), rgba(8, 14, 27, 0.82));
+    padding: 14px 15px; display: flex; gap: 12px; align-items: flex-start;
+  }
+  .watch-icon {
+    flex: 0 0 auto; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center;
+    font-size: 15px; font-weight: 800; border: 1px solid var(--border); background: rgba(30, 41, 59, 0.45); color: #cbd5e1;
+  }
+  .watch-card.bad .watch-icon { color: #fecdd3; border-color: rgba(251, 113, 133, 0.3); background: rgba(251, 113, 133, 0.07); }
+  .watch-card.good .watch-icon { color: #a7f3d0; border-color: rgba(52, 211, 153, 0.28); background: rgba(52, 211, 153, 0.07); }
+  .watch-card.amber .watch-icon { color: #fde68a; border-color: rgba(251, 191, 36, 0.28); background: rgba(251, 191, 36, 0.07); }
+  .watch-card h3 { margin: 0 0 4px; font-size: 13px; color: #f1f5f9; }
+  .watch-card p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+  footer { margin-top: 26px; color: var(--dim); font-size: 11px; line-height: 1.5; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  @media (max-width: 980px) {
+    .grid { grid-template-columns: 1fr; }
+    .watch-grid { grid-template-columns: 1fr; }
+    canvas { height: 380px; }
+  }
+  @media (max-width: 620px) {
+    .app { padding: 18px 13px 30px; }
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    canvas { height: 330px; }
+    .hero-card { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <a class="back-link" href="../index.html">← All visualizations</a>
+
+  <header class="hero">
+    <div>
+      <div class="eyebrow">Interactive optimization lab</div>
+      <h1>Feature Scaling, Made Visible</h1>
+      <p>
+        When features have very different ranges, cost contours become tall and skinny and gradient descent zigzags slowly.
+        Rescale features to comparable ranges and watch the same optimization take a much more direct path.
+      </p>
+    </div>
+    <div class="hero-card">
+      <div class="eyebrow">Toy cost landscape</div>
+      <div class="model-eq">J(w1, w2) = ½·a1(w1−w1*)² + ½·a2(w2−w2*)²</div>
+      <small>Curvature ratio a1 / a2 controls how stretched the contours look.</small>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="group">
+      <span class="group-label">Animation</span>
+      <button class="btn primary" id="playBtn" type="button">▶ Play</button>
+      <button class="btn" id="stepBtn" type="button">Step +1</button>
+      <button class="btn" id="resetBtn" type="button">↺ Reset</button>
+    </div>
+    <div class="group">
+      <div class="speed">
+        <label for="speedSlider">Steps / sec</label>
+        <input id="speedSlider" type="range" min="1" max="120" step="1" value="28" style="width:140px">
+        <output id="speedValue">28</output>
+      </div>
+    </div>
+  </div>
+
+  <main class="grid">
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2><span class="card-kicker">A</span>Unscaled features</h2>
+          <p class="card-sub">Feature range ratio 60× · tiny change in w1 moves cost a lot, so the valley is extremely narrow.</p>
+        </div>
+        <span class="status-pill pill-stretched">Stretched contours</span>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="unscaledCanvas" aria-label="Unscaled features: tall skinny cost contours with zigzagging gradient descent path"></canvas>
+      </div>
+      <div class="stats">
+        <div class="metric step"><span class="k">Iteration</span><span class="v" id="uIter">0</span></div>
+        <div class="metric"><span class="k">Distance to min</span><span class="v" id="uDist">0.000</span></div>
+        <div class="metric dist"><span class="k">Cost J</span><span class="v" id="uCost">0.000</span></div>
+      </div>
+      <div class="hint-row">
+        <div class="mini-legend">
+          <span><i style="background:#94a3b8"></i>equal-cost contours</span>
+          <span><i style="background:#fb7185"></i>descent path</span>
+        </div>
+        <span>Bounces across the narrow valley; crawls toward the center.</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2><span class="card-kicker">B</span>Scaled features</h2>
+          <p class="card-sub">Comparable feature ranges · contours are nearly circular and steps point toward the minimum.</p>
+        </div>
+        <span class="status-pill pill-round">Round contours</span>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="scaledCanvas" aria-label="Scaled features: nearly circular cost contours with direct gradient descent path"></canvas>
+      </div>
+      <div class="stats">
+        <div class="metric step"><span class="k">Iteration</span><span class="v" id="sIter">0</span></div>
+        <div class="metric"><span class="k">Distance to min</span><span class="v" id="sDist">0.000</span></div>
+        <div class="metric dist"><span class="k">Cost J</span><span class="v" id="sCost">0.000</span></div>
+      </div>
+      <div class="hint-row">
+        <div class="mini-legend">
+          <span><i style="background:#94a3b8"></i>equal-cost contours</span>
+          <span><i style="background:#22d3ee"></i>descent path</span>
+        </div>
+        <span>Direct path; converges in far fewer iterations.</span>
+      </div>
+    </section>
+  </main>
+
+  <section class="watch-grid" aria-label="Feature scaling guide">
+    <article class="watch-card amber">
+      <div class="watch-icon">↔</div>
+      <div>
+        <h3>Large feature range → small weight</h3>
+        <p><strong>x1</strong> (house size, 300–2000 sq ft) is multiplied by a large number, so a good model learns a small weight such as 0.1. A change of 0.01 moves the prediction by about $20,000.</p>
+      </div>
+    </article>
+    <article class="watch-card bad">
+      <div class="watch-icon">↯</div>
+      <div>
+        <h3>Stretched contours zigzag</h3>
+        <p><strong>x2</strong> (bedrooms, 0–5) is multiplied by a small number, so its weight must be much larger (like 50). The mismatch stretches the cost bowl into a tall, narrow valley.</p>
+      </div>
+    </article>
+    <article class="watch-card good">
+      <div class="watch-icon">✓</div>
+      <div>
+        <h3>Scaling balances the bowl</h3>
+        <p>Rescaling both features to comparable ranges gives similar curvature in every direction. Cost contours become rounder and gradient descent finds a more direct, much faster path.</p>
+      </div>
+    </article>
+  </section>
+
+  <footer>
+    <span>Companion visualization for feature scaling and gradient descent.</span>
+    <span>Normalized parameter illustration · same update rate in each panel · cost shown in illustrative units</span>
+  </footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const isNum = (v) => typeof v === "number" && Number.isFinite(v);
+
+  // Normalized parameter-space illustration.
+  const CX = 0.62;
+  const CY = 0.42;
+  const START_X = 0.12;
+  const START_Y = 0.82;
+  const ALPHA = 1.6;            // steep-direction stability sets the step scale
+  const A1 = 1.0;              // curvature along w1 (the large-range feature)
+  const R_UNSCALED = 60;       // steep/shallow curvature ratio before scaling
+  const R_SCALED = 1.0;        // ratio after features have comparable ranges
+
+  function buildPath(R) {
+    const a2 = A1 / R;
+    let x = START_X;
+    let y = START_Y;
+    const path = [];
+    let iterations = 0;
+
+    for (let i = 0; i <= 1000; i++) {
+      const dx = x - CX;
+      const dy = y - CY;
+      const cost = 0.5 * (A1 * dx * dx + a2 * dy * dy);
+      const dist = Math.hypot(dx, dy);
+      path.push({ x, y, cost, dist });
+      if (dist < 0.012) break;
+      if (i === 1000) break;
+      // gradient descent on the quadratic:
+      // w1_new = w1 - alpha * A1 * (w1 - w1*)
+      // w2_new = w2 - alpha * a2 * (w2 - w2*)
+      x = x - ALPHA * A1 * dx;
+      y = y - ALPHA * a2 * dy;
+      iterations++;
+    }
+    return { R, a2, path, totalSteps: path.length - 1 };
+  }
+
+  const cases = {
+    unscaled: buildPath(R_UNSCALED),
+    scaled: buildPath(R_SCALED)
+  };
+
+  const state = {
+    index: 0,
+    maxIndex: 0,
+    playing: false,
+    speed: 28,
+    accumulator: 0,
+    dirty: true
+  };
+
+  // Both paths may have different lengths; let the animation run until the
+  // longer (unscaled) path finishes, while the scaled one stops at its minimum.
+  state.maxIndex = Math.max(cases.unscaled.totalSteps, cases.scaled.totalSteps);
+  const DURATION_FACTOR = 1.0; // keep playback snappy for long paths
+
+  function effectiveIndex(caseObj) {
+    return Math.min(state.index, caseObj.totalSteps);
+  }
+
+  let lastFrame = performance.now();
+
+  function canvasSetup(canvas) {
+    const rect = canvas.getBoundingClientRect();
+    const W = Math.max(1, rect.width);
+    const H = Math.max(1, rect.height);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const pw = Math.round(W * dpr);
+    const ph = Math.round(H * dpr);
+    if (canvas.width !== pw || canvas.height !== ph) {
+      canvas.width = pw;
+      canvas.height = ph;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    return { ctx, W, H, dpr };
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, w * 0.5, h * 0.5);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+
+  function drawPanel(canvas, caseObj, color, accent, ratioLabel) {
+    const { ctx, W, H } = canvasSetup(canvas);
+    const L = 58, R = 20, T = 22, B = 48;
+    const plotW = W - L - R;
+    const plotH = H - T - B;
+    if (plotW <= 10 || plotH <= 10) return;
+
+    const xMap = (x) => L + x * plotW;
+    const yMap = (y) => T + (1 - y) * plotH;
+
+    // Plot background
+    ctx.save();
+    roundRect(ctx, L, T, plotW, plotH, 12);
+    ctx.fillStyle = "rgba(5, 11, 23, 0.58)";
+    ctx.fill();
+    ctx.clip();
+
+    const bg = ctx.createLinearGradient(L, T, L + plotW, T + plotH);
+    bg.addColorStop(0, "rgba(34, 211, 238, 0.04)");
+    bg.addColorStop(1, "rgba(167, 139, 250, 0.04)");
+    ctx.fillStyle = bg;
+    ctx.fillRect(L, T, plotW, plotH);
+
+    // Light grid
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.08)";
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+      const gx = L + (plotW * i) / 4;
+      const gy = T + (plotH * i) / 4;
+      ctx.beginPath(); ctx.moveTo(gx, T); ctx.lineTo(gx, T + plotH); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(L, gy); ctx.lineTo(L + plotW, gy); ctx.stroke();
+    }
+
+    // Warm glow around the minimum.
+    const cxPx = xMap(CX);
+    const cyPx = yMap(CY);
+    const glow = ctx.createRadialGradient(cxPx, cyPx, 2, cxPx, cyPx, Math.max(70, plotH * 0.48));
+    glow.addColorStop(0, "rgba(52, 211, 153, 0.16)");
+    glow.addColorStop(1, "rgba(52, 211, 153, 0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(L, T, plotW, plotH);
+
+    // Cost contours: nested ellipses.
+    // For J = 0.5*(a1*dx^2 + a2*dy^2), constant J ellipses have
+    // radius ratio ry / rx = sqrt(a1 / a2) = sqrt(R).
+    const ratio = Math.sqrt(caseObj.R);
+    const maxRy = 0.37;
+    const rings = 7;
+    for (let k = 1; k <= rings; k++) {
+      const f = k / rings;
+      const rx = (maxRy / ratio) * f;
+      const ry = maxRy * f;
+      const rxPx = rx * plotW;
+      const ryPx = ry * plotH;
+      ctx.beginPath();
+      ctx.ellipse(cxPx, cyPx, rxPx, ryPx, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = k % 2 === 0 ? "rgba(226, 232, 240, 0.42)" : "rgba(148, 163, 184, 0.34)";
+      ctx.lineWidth = k % 2 === 0 ? 1.4 : 1.0;
+      ctx.stroke();
+    }
+
+    // Minimum marker
+    ctx.strokeStyle = "rgba(52, 211, 153, 0.95)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(cxPx, cyPx, 5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cxPx - 9, cyPx); ctx.lineTo(cxPx + 9, cyPx);
+    ctx.moveTo(cxPx, cyPx - 9); ctx.lineTo(cxPx, cyPx + 9);
+    ctx.stroke();
+
+    // Path up to the current animation index.
+    const idx = effectiveIndex(caseObj);
+    const pts = caseObj.path.slice(0, idx + 1);
+    if (pts.length > 1) {
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.strokeStyle = accent;
+      ctx.globalAlpha = 0.18;
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      pts.forEach((p, i) => {
+        const x = xMap(p.x), y = yMap(p.y);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      ctx.globalAlpha = 0.95;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      pts.forEach((p, i) => {
+        const x = xMap(p.x), y = yMap(p.y);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // Step dots (decimated for long paths)
+      const stride = Math.max(1, Math.floor(pts.length / 80));
+      ctx.fillStyle = "rgba(255, 247, 237, 0.9)";
+      for (let i = 1; i < pts.length - 1; i += stride) {
+        const p = pts[i];
+        ctx.beginPath();
+        ctx.arc(xMap(p.x), yMap(p.y), 2.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Start ring
+      const sp = pts[0];
+      ctx.strokeStyle = color;
+      ctx.fillStyle = "rgba(2, 6, 23, 0.75)";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(xMap(sp.x), yMap(sp.y), 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Current point
+    const cur = caseObj.path[idx];
+    const curX = xMap(cur.x);
+    const curY = yMap(cur.y);
+    ctx.save();
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 20;
+    ctx.fillStyle = "#fff7ed";
+    ctx.beginPath();
+    ctx.arc(curX, curY, 6.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(curX, curY, 6.4, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Small label at current point
+    ctx.font = "10.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+    ctx.fillStyle = "rgba(255, 247, 237, 0.92)";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "bottom";
+    const label = `J=${cur.cost.toFixed(4)}`;
+    let lx = curX + 11;
+    if (lx > L + plotW - 78) lx = curX - 78;
+    let ly = curY - 10;
+    if (ly < T + 16) ly = curY + 22;
+    ctx.fillText(label, lx, ly);
+
+    ctx.restore(); // clip
+
+    // Border
+    ctx.save();
+    roundRect(ctx, L, T, plotW, plotH, 12);
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+
+    // Axes
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(L, T + plotH); ctx.lineTo(L + plotW + 8, T + plotH);
+    ctx.moveTo(L, T + plotH); ctx.lineTo(L, T - 8);
+    ctx.stroke();
+    // arrowheads
+    ctx.fillStyle = "#94a3b8";
+    ctx.beginPath();
+    ctx.moveTo(L + plotW + 14, T + plotH);
+    ctx.lineTo(L + plotW + 4, T + plotH - 5);
+    ctx.lineTo(L + plotW + 4, T + plotH + 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(L, T - 14);
+    ctx.lineTo(L - 5, T - 4);
+    ctx.lineTo(L + 5, T - 4);
+    ctx.closePath();
+    ctx.fill();
+
+    // Axis labels
+    ctx.fillStyle = "#a7b6cb";
+    ctx.font = "600 12px ui-sans-serif, system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    ctx.fillText("w1  (large-range feature)", L + plotW / 2, H - 6);
+
+    ctx.save();
+    ctx.translate(16, T + plotH / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("w2  (small-range feature)", 0, 0);
+    ctx.restore();
+
+    // Ratio badge inside plot
+    ctx.fillStyle = "rgba(2, 6, 23, 0.7)";
+    roundRect(ctx, L + 10, T + 10, 144, 25, 7);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = accent;
+    ctx.font = "600 10.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(ratioLabel, L + 19, T + 23);
+
+    // Direction indicator arrows near center? quiet.
+  }
+
+  function syncStats() {
+    const uIdx = effectiveIndex(cases.unscaled);
+    const sIdx = effectiveIndex(cases.scaled);
+    const u = cases.unscaled.path[uIdx];
+    const s = cases.scaled.path[sIdx];
+
+    $("uIter").textContent = String(uIdx);
+    $("sIter").textContent = String(sIdx);
+    $("uDist").textContent = u.dist.toFixed(3);
+    $("sDist").textContent = s.dist.toFixed(3);
+    $("uCost").textContent = u.cost.toFixed(4);
+    $("sCost").textContent = s.cost.toFixed(4);
+
+    $("playBtn").textContent = state.playing ? "⏸ Pause" : "▶ Play";
+    $("speedValue").textContent = String(Math.round(state.speed));
+  }
+
+  function render() {
+    drawPanel($("unscaledCanvas"), cases.unscaled, "#fb7185", "#fb7185",
+              `range ratio: ${R_UNSCALED}×`);
+    drawPanel($("scaledCanvas"), cases.scaled, "#22d3ee", "#22d3ee",
+              "range ratio: ~1×");
+    syncStats();
+  }
+
+  function stepAll() {
+    if (state.index >= state.maxIndex) return;
+    state.index++;
+  }
+
+  function reset() {
+    state.index = 0;
+    state.playing = false;
+    state.accumulator = 0;
+    state.dirty = true;
+    syncStats();
+  }
+
+  function loop(now) {
+    const dt = Math.max(0, Math.min(0.05, (now - lastFrame) / 1000));
+    lastFrame = now;
+
+    if (state.playing) {
+      // Play the steps at a rate scaled by DURATION_FACTOR so long paths remain watchable.
+      state.accumulator += dt * state.speed * DURATION_FACTOR;
+      while (state.accumulator >= 1 && state.index < state.maxIndex) {
+        state.accumulator -= 1;
+        state.index++;
+      }
+      if (state.index >= state.maxIndex) {
+        state.playing = false;
+        syncStats();
+      }
+      state.dirty = true;
+    }
+    if (state.dirty) {
+      render();
+      state.dirty = false;
+    }
+    requestAnimationFrame(loop);
+  }
+
+  // Event handlers
+  $("playBtn").addEventListener("click", () => {
+    if (state.index >= state.maxIndex) {
+      state.index = 0;
+    }
+    state.playing = !state.playing;
+    state.accumulator = 0;
+    $("playBtn").textContent = state.playing ? "⏸ Pause" : "▶ Play";
+  });
+
+  $("stepBtn").addEventListener("click", () => {
+    state.playing = false;
+    stepAll();
+    state.dirty = true;
+    syncStats();
+  });
+
+  $("resetBtn").addEventListener("click", reset);
+
+  $("speedSlider").addEventListener("input", () => {
+    state.speed = Number($("speedSlider").value);
+    syncStats();
+  });
+
+  window.addEventListener("resize", () => { state.dirty = true; });
+
+  // Boot
+  syncStats();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
