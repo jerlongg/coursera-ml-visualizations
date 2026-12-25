@@ -14,7 +14,8 @@ visualizations/
 │   ├── 02-implementing-gradient-descent.html
 │   └── 03-learning-rate-and-convergence.html
 ├── week2/
-│   └── 01-feature-scaling.html
+│   ├── 01-feature-scaling.html
+│   └── 02-polynomial-regression.html
 ├── weekN/                                  # Future lessons grouped by week
 │   └── NN-topic-slug.html
 ├── .nojekyll                               # Tell GitHub Pages to serve files as-is

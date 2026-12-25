@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Polynomial Regression — Interactive Lab</title>
+<style>
+  :root {
+    --bg: #060a14;
+    --border: rgba(148, 163, 184, 0.16);
+    --border-strong: rgba(148, 163, 184, 0.3);
+    --text: #e6edf7;
+    --muted: #91a3ba;
+    --dim: #61738c;
+    --cyan: #22d3ee;
+    --violet: #a78bfa;
+    --amber: #fbbf24;
+    --green: #34d399;
+    --rose: #fb7185;
+    --blue: #60a5fa;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; min-height: 100%; }
+  body {
+    background:
+      radial-gradient(1100px 650px at 10% -8%, rgba(34, 211, 238, 0.11), transparent 60%),
+      radial-gradient(1000px 700px at 94% 8%, rgba(167, 139, 250, 0.12), transparent 58%),
+      linear-gradient(180deg, #060a14 0%, #080d19 52%, #060a14 100%);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .app { max-width: 1420px; margin: 0 auto; padding: 26px 24px 42px; }
+  .back-link {
+    display: inline-flex; align-items: center; gap: 6px; margin-bottom: 16px;
+    padding: 6px 11px; border-radius: 999px; border: 1px solid var(--border);
+    background: rgba(15, 27, 48, 0.65); color: #a5b4c8; font-size: 12px;
+    font-weight: 650; text-decoration: none; transition: all 0.16s ease;
+  }
+  .back-link:hover { color: #f0f9ff; border-color: rgba(34, 211, 238, 0.5); background: rgba(34, 211, 238, 0.08); }
+  .hero { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 18px; }
+  .eyebrow { font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--cyan); font-weight: 800; margin-bottom: 8px; }
+  h1 {
+    margin: 0; font-size: clamp(25px, 3vw, 38px); line-height: 1.08; letter-spacing: -0.025em;
+    background: linear-gradient(95deg, #f8fafc 0%, #bae6fd 45%, #c4b5fd 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hero p { margin: 9px 0 0; max-width: 780px; color: var(--muted); font-size: 14px; line-height: 1.55; }
+  .hero-card {
+    border: 1px solid var(--border);
+    background: linear-gradient(145deg, rgba(15, 27, 48, 0.92), rgba(8, 14, 28, 0.92));
+    border-radius: 14px; padding: 12px 16px; min-width: 300px; max-width: 540px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+  }
+  .hero-card .eyebrow { margin-bottom: 4px; }
+  .hero-card .model-eq { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.55; color: #fef3c7; word-break: break-word; }
+  .hero-card small { display: block; color: var(--dim); margin-top: 5px; font-size: 11px; }
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between;
+    padding: 12px 14px; border: 1px solid var(--border); border-radius: 16px;
+    background: rgba(10, 18, 34, 0.72); backdrop-filter: blur(10px); margin-bottom: 16px;
+  }
+  .group { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+  .group-label { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); font-weight: 800; margin-right: 2px; }
+  .pill {
+    appearance: none; border: 1px solid var(--border-strong); background: rgba(30, 41, 59, 0.45);
+    color: #cbd5e1; padding: 7px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; transition: all 0.16s ease; white-space: nowrap;
+  }
+  .pill:hover { border-color: rgba(34, 211, 238, 0.55); color: #f0f9ff; background: rgba(34, 211, 238, 0.08); }
+  .pill.active {
+    border-color: rgba(34, 211, 238, 0.75);
+    background: linear-gradient(135deg, rgba(34, 211, 238, 0.2), rgba(167, 139, 250, 0.18));
+    color: #f8fafc; box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.12), 0 0 18px rgba(34, 211, 238, 0.1);
+  }
+  .grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr); gap: 16px; align-items: stretch; }
+  .card {
+    border: 1px solid var(--border); border-radius: 18px;
+    background: linear-gradient(160deg, rgba(14, 24, 44, 0.92), rgba(8, 14, 27, 0.9));
+    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    padding: 15px 15px 14px; min-width: 0; display: flex; flex-direction: column;
+  }
+  .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 7px; }
+  .card h2 { margin: 0; font-size: 15px; font-weight: 750; letter-spacing: -0.01em; color: #f1f5f9; display: inline; }
+  .card-kicker {
+    display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
+    border-radius: 7px; background: rgba(34, 211, 238, 0.12); border: 1px solid rgba(34, 211, 238, 0.25);
+    color: var(--cyan); font-size: 11px; font-weight: 800; margin-right: 7px; vertical-align: 1px;
+  }
+  .card-sub { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+    font-size: 11px; font-weight: 750; border: 1px solid rgba(34, 211, 238, 0.3);
+    color: var(--cyan); background: rgba(34, 211, 238, 0.09); white-space: nowrap;
+  }
+  .status-pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
+  .canvas-wrap { position: relative; width: 100%; border-radius: 12px; overflow: hidden; background: rgba(5, 10, 22, 0.55); border: 1px solid rgba(148, 163, 184, 0.1); margin-top: 8px; }
+  canvas { display: block; width: 100%; height: 445px; }
+  #plotCanvas { cursor: crosshair; }
+  .hint-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; color: var(--dim); font-size: 11px; line-height: 1.35; flex-wrap: wrap; }
+  .mini-legend { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 10.5px; flex-wrap: wrap; }
+  .mini-legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 4px; }
+  .controls { margin-top: 10px; display: flex; flex-direction: column; gap: 10px; }
+  .control-row {
+    display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 9px;
+    padding: 8px 10px; background: rgba(15, 27, 48, 0.5); border: 1px solid rgba(148, 163, 184, 0.11); border-radius: 11px;
+  }
+  .control-row label { font-size: 12px; font-weight: 700; color: #dbeafe; white-space: nowrap; }
+  .control-row output { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; color: var(--amber); min-width: 64px; text-align: right; }
+  input[type="range"] { width: 100%; accent-color: var(--cyan); height: 18px; cursor: pointer; }
+  .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+  .metric { padding: 8px 9px; border: 1px solid rgba(148, 163, 184, 0.11); border-radius: 10px; background: rgba(15, 27, 48, 0.45); min-width: 0; }
+  .metric .k { display: block; color: var(--dim); font-size: 9.5px; letter-spacing: 0.05em; font-weight: 700; margin-bottom: 4px; white-space: nowrap; }
+  .metric .v { display: block; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; color: #e0f2fe; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .metric.good .v { color: #a7f3d0; }
+  .metric.pred .v { color: #fde68a; }
+  .weights {
+    margin-top: 10px; padding: 10px 11px; border-radius: 11px;
+    border: 1px solid rgba(167, 139, 250, 0.18); background: rgba(76, 29, 149, 0.08);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px; line-height: 1.55; color: #dbeafe;
+  }
+  .weights .w-title { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.12em; color: #c4b5fd; font-weight: 800; margin-bottom: 4px; }
+  .weights .row { display: flex; justify-content: space-between; gap: 8px; }
+  .weights .row span:last-child { color: #fde68a; }
+  .scale-box {
+    margin-top: 10px; padding: 10px 11px; border-radius: 11px;
+    border: 1px solid rgba(251, 191, 36, 0.22); background: rgba(251, 191, 36, 0.045);
+  }
+  .scale-box .w-title { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.12em; color: #fde68a; font-weight: 800; margin-bottom: 6px; }
+  .scale-box table { width: 100%; border-collapse: collapse; font-size: 11px; color: #cbd5e1; }
+  .scale-box th, .scale-box td { text-align: left; padding: 3px 4px; }
+  .scale-box th { color: var(--dim); font-weight: 600; }
+  .scale-box tr.active td { color: #fef3c7; font-weight: 700; }
+  .scale-box tr.active td:first-child { color: var(--amber); }
+  .scale-note { margin-top: 7px; color: var(--muted); font-size: 11px; line-height: 1.45; }
+  .watch-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+  .watch-card {
+    border: 1px solid var(--border); border-radius: 16px;
+    background: linear-gradient(160deg, rgba(14, 24, 44, 0.82), rgba(8, 14, 27, 0.82));
+    padding: 14px 15px; display: flex; gap: 12px; align-items: flex-start;
+  }
+  .watch-icon {
+    flex: 0 0 auto; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center;
+    font-size: 15px; font-weight: 800; border: 1px solid var(--border); background: rgba(30, 41, 59, 0.45); color: #cbd5e1;
+  }
+  .watch-card.quad .watch-icon { color: #fecdd3; border-color: rgba(251, 113, 133, 0.3); background: rgba(251, 113, 133, 0.07); }
+  .watch-card.cubic .watch-icon { color: #a5f3fc; border-color: rgba(34, 211, 238, 0.28); background: rgba(34, 211, 238, 0.07); }
+  .watch-card.sqrt .watch-icon { color: #fde68a; border-color: rgba(251, 191, 36, 0.28); background: rgba(251, 191, 36, 0.07); }
+  .watch-card h3 { margin: 0 0 4px; font-size: 13px; color: #f1f5f9; }
+  .watch-card p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+  footer { margin-top: 26px; color: var(--dim); font-size: 11px; line-height: 1.5; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  @media (max-width: 980px) {
+    .grid { grid-template-columns: 1fr; }
+    .watch-grid { grid-template-columns: 1fr; }
+    canvas { height: 380px; }
+  }
+  @media (max-width: 620px) {
+    .app { padding: 18px 13px 30px; }
+    .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    canvas { height: 330px; }
+    .hero-card { width: 100%; }
+    .control-row { grid-template-columns: 1fr; gap: 5px; }
+    .control-row output { text-align: left; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <a class="back-link" href="../index.html">← All visualizations</a>
+
+  <header class="hero">
+    <div>
+      <div class="eyebrow">Interactive feature-engineering lab</div>
+      <h1>Polynomial Regression, Made Curvy</h1>
+      <p>
+        A straight line cannot follow every trend. Engineer powers of a feature — <strong>x</strong>, <strong>x²</strong>,
+        <strong>x³</strong> — or another transformation like <strong>√x</strong> to bend the model toward the data.
+      </p>
+    </div>
+    <div class="hero-card">
+      <div class="eyebrow">Current fitted model</div>
+      <div class="model-eq" id="modelEq">f(x) = ...</div>
+      <small>Fitted with least squares on scaled features s = x / 1000.</small>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="group">
+      <span class="group-label">Feature set</span>
+      <button class="pill active" type="button" data-model="linear">Linear · x</button>
+      <button class="pill" type="button" data-model="quadratic">Quadratic · x, x²</button>
+      <button class="pill" type="button" data-model="cubic">Cubic · x, x², x³</button>
+      <button class="pill" type="button" data-model="sqrt">Square root · x, √x</button>
+    </div>
+  </div>
+
+  <main class="grid">
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2><span class="card-kicker">1</span>Data and fitted curve</h2>
+          <p class="card-sub">The same training data is fitted by each feature set. Click or hover the plot to inspect a prediction.</p>
+        </div>
+        <span class="status-pill" id="modelBadge">Linear model</span>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="plotCanvas" aria-label="Scatter plot of house data with fitted polynomial curve"></canvas>
+      </div>
+
+      <div class="hint-row">
+        <div class="mini-legend">
+          <span><i style="background:#38bdf8"></i>training data</span>
+          <span><i style="background:#fbbf24"></i>fitted curve</span>
+          <span><i style="background:#34d399"></i>prediction marker</span>
+        </div>
+        <span id="plotHint">Click the plot to choose a house size x</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2><span class="card-kicker">2</span>Model, weights and features</h2>
+          <p class="card-sub">Compare fit error, inspect learned weights, and see why powers of x need feature scaling.</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="control-row">
+          <label for="querySlider">Predict house size x</label>
+          <input id="querySlider" type="range" min="80" max="1000" step="5" value="600">
+          <output id="queryValue">600</output>
+        </div>
+
+        <div class="metrics">
+          <div class="metric good"><span class="k">RMSE</span><span class="v" id="metricRmse">—</span></div>
+          <div class="metric"><span class="k">R²</span><span class="v" id="metricR2">—</span></div>
+          <div class="metric pred"><span class="k">Predicted price</span><span class="v" id="metricPred">—</span></div>
+        </div>
+
+        <div class="weights">
+          <div class="w-title">Learned weights <span style="text-transform:none; letter-spacing:0;">(on s = x / 1000)</span></div>
+          <div id="weightsList"></div>
+        </div>
+
+        <div class="scale-box">
+          <div class="w-title">Feature ranges → feature scaling matters</div>
+          <table>
+            <thead><tr><th>Feature</th><th>Range for x ∈ [1, 1000]</th></tr></thead>
+            <tbody id="rangeRows"></tbody>
+          </table>
+          <div class="scale-note">
+            Powers create wildly different ranges: x goes to 1,000, but x³ reaches 1,000,000,000.
+            If you train with gradient descent, scale the engineered features so optimization stays fast and stable.
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <section class="watch-grid">
+    <article class="watch-card quad">
+      <div class="watch-icon">∪</div>
+      <div>
+        <h3>Quadratic: x and x²</h3>
+        <p>A quadratic curve can bend once, but eventually it turns back down. For house prices, a model that eventually predicts lower prices for larger houses may not make sense.</p>
+      </div>
+    </article>
+    <article class="watch-card cubic">
+      <div class="watch-icon">∿</div>
+      <div>
+        <h3>Cubic: x, x², x³</h3>
+        <p>Adding x³ lets the curve bend again and eventually rise as size increases. Features stay linear in the weights, so the model is still linear regression — just on engineered features.</p>
+      </div>
+    </article>
+    <article class="watch-card sqrt">
+      <div class="watch-icon">√</div>
+      <div>
+        <h3>Square root: x and √x</h3>
+        <p>√x rises steeply at first, then becomes less steep as x increases, but never completely flattens and never comes back down. It is another useful engineered feature.</p>
+      </div>
+    </article>
+  </section>
+
+  <footer>
+    <span>Companion visualization for polynomial regression and feature engineering.</span>
+    <span>Fitted by least squares on scaled feature basis · illustrative house-price data</span>
+  </footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+  // -------------------------------------------------------------------------
+  // Illustrative house-price data (size in sq ft -> price in $1000s)
+  // Underlying trend: 45 + 70s + 80s² + 120s³ with s = x / 1000, plus noise.
+  // -------------------------------------------------------------------------
+  const X = [];
+  const Y = [];
+  const N_POINTS = 38;
+  for (let i = 0; i < N_POINTS; i++) {
+    const x = 80 + (920 * i) / (N_POINTS - 1);
+    const s = x / 1000;
+    const noise = 7 * Math.sin(i * 1.7) + 4 * Math.cos(i * 0.63);
+    const y = 45 + 70 * s + 80 * s * s + 120 * s * s * s + noise;
+    X.push(x);
+    Y.push(y);
+  }
+
+  const MODELS = {
+    linear: {
+      label: "Linear",
+      badge: "Linear model",
+      features: ["x"],
+      labels: ["w₁ (s)"],
+      basis: (s) => [s],
+      basisForRange: ["x"]
+    },
+    quadratic: {
+      label: "Quadratic",
+      badge: "Quadratic model",
+      features: ["x", "x²"],
+      labels: ["w₁ (s)", "w₂ (s²)"],
+      basis: (s) => [s, s * s],
+      basisForRange: ["x", "x²"]
+    },
+    cubic: {
+      label: "Cubic",
+      badge: "Cubic model",
+      features: ["x", "x²", "x³"],
+      labels: ["w₁ (s)", "w₂ (s²)", "w₃ (s³)"],
+      basis: (s) => [s, s * s, s * s * s],
+      basisForRange: ["x", "x²", "x³"]
+    },
+    sqrt: {
+      label: "Square root",
+      badge: "Square-root model",
+      features: ["x", "√x"],
+      labels: ["w₁ (s)", "w₂ (√s)"],
+      basis: (s) => [s, Math.sqrt(s)],
+      basisForRange: ["x", "√x"]
+    }
+  };
+
+  // -------------------------------------------------------------------------
+  // Tiny linear algebra helpers: solve normal equations for least squares
+  // -------------------------------------------------------------------------
+  function solveLinearSystem(A, b) {
+    const n = A.length;
+    const M = A.map((row, i) => [...row, b[i]]);
+
+    for (let col = 0; col < n; col++) {
+      let pivot = col;
+      for (let r = col + 1; r < n; r++) {
+        if (Math.abs(M[r][col]) > Math.abs(M[pivot][col])) pivot = r;
+      }
+      if (Math.abs(M[pivot][col]) < 1e-12) {
+        throw new Error("Singular matrix while fitting model");
+      }
+      if (pivot !== col) {
+        const tmp = M[pivot]; M[pivot] = M[col]; M[col] = tmp;
+      }
+      const pv = M[col][col];
+      for (let c = col; c <= n; c++) M[col][c] /= pv;
+      for (let r = 0; r < n; r++) {
+        if (r === col) continue;
+        const factor = M[r][col];
+        if (Math.abs(factor) < 1e-15) continue;
+        for (let c = col; c <= n; c++) M[r][c] -= factor * M[col][c];
+      }
+    }
+    return M.map((row) => row[n]);
+  }
+
+  function designRow(s, model) {
+    // [1, features...] so intercept is part of the linear system.
+    return [1, ...model.basis(s)];
+  }
+
+  function fitModel(model) {
+    const p = model.basis(0.5).length + 1; // +1 for intercept
+    const ATA = Array.from({ length: p }, () => new Array(p).fill(0));
+    const ATy = new Array(p).fill(0);
+
+    for (let i = 0; i < X.length; i++) {
+      const s = X[i] / 1000;
+      const row = designRow(s, model);
+      for (let a = 0; a < p; a++) {
+        for (let b = 0; b < p; b++) ATA[a][b] += row[a] * row[b];
+        ATy[a] += row[a] * Y[i];
+      }
+    }
+    // Tiny ridge for numerical stability (negligible effect on fit).
+    for (let a = 1; a < p; a++) ATA[a][a] += 1e-10;
+    ATA[0][0] += 1e-12;
+
+    const weights = solveLinearSystem(ATA, ATy); // [b, w1, w2, ...]
+    const predict = (x) => {
+      const s = clamp(x / 1000, 0, 1.05);
+      const row = designRow(s, model);
+      return row.reduce((sum, v, i) => sum + v * weights[i], 0);
+    };
+
+    // RMSE and R² on the training data.
+    const yMean = Y.reduce((a, b) => a + b, 0) / Y.length;
+    let sse = 0;
+    let sst = 0;
+    for (let i = 0; i < X.length; i++) {
+      const pred = predict(X[i]);
+      sse += (Y[i] - pred) ** 2;
+      sst += (Y[i] - yMean) ** 2;
+    }
+    const rmse = Math.sqrt(sse / X.length);
+    const r2 = 1 - sse / sst;
+    return { weights, predict, rmse, r2 };
+  }
+
+  const state = {
+    modelKey: "linear",
+    fits: {},
+    queryX: 600,
+    hoverX: null,
+    dirty: true
+  };
+
+  for (const key of Object.keys(MODELS)) {
+    state.fits[key] = fitModel(MODELS[key]);
+  }
+
+  // -------------------------------------------------------------------------
+  // Canvas drawing
+  // -------------------------------------------------------------------------
+  const plotCanvas = $("plotCanvas");
+  const Y_MAX = 360;
+  const X_MAX = 1050;
+
+  function canvasSetup() {
+    const rect = plotCanvas.getBoundingClientRect();
+    const W = Math.max(1, rect.width);
+    const H = Math.max(1, rect.height);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const pw = Math.round(W * dpr);
+    const ph = Math.round(H * dpr);
+    if (plotCanvas.width !== pw || plotCanvas.height !== ph) {
+      plotCanvas.width = pw;
+      plotCanvas.height = ph;
+    }
+    const ctx = plotCanvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    return { ctx, W, H };
+  }
+
+  function niceStep(range, target = 6) {
+    const raw = range / target;
+    const pow = Math.pow(10, Math.floor(Math.log10(raw)));
+    const frac = raw / pow;
+    let nice;
+    if (frac <= 1) nice = 1;
+    else if (frac <= 2) nice = 2;
+    else if (frac <= 5) nice = 5;
+    else nice = 10;
+    return nice * pow;
+  }
+
+  function niceTicks(min, max, target = 6) {
+    const step = niceStep(max - min, target);
+    const start = Math.ceil(min / step - 1e-9) * step;
+    const out = [];
+    for (let v = start; v <= max + step * 0.25; v += step) {
+      out.push(Math.abs(v) < step * 1e-7 ? 0 : v);
+      if (out.length > 40) break;
+    }
+    return out;
+  }
+
+  function drawPlot() {
+    const { ctx, W, H } = canvasSetup();
+    const L = 58, R = 22, T = 20, B = 46;
+    const plotW = W - L - R;
+    const plotH = H - T - B;
+    if (plotW <= 10 || plotH <= 10) return;
+
+    const xMap = (x) => L + (x / X_MAX) * plotW;
+    const yMap = (y) => T + plotH - (y / Y_MAX) * plotH;
+    const pxToX = (px) => clamp(((px - L) / plotW) * X_MAX, 80, 1000);
+
+    // Plot background
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(L, T, plotW, plotH, 12) : ctx.rect(L, T, plotW, plotH);
+    ctx.fillStyle = "rgba(5, 11, 23, 0.58)";
+    ctx.fill();
+    ctx.clip();
+
+    const bg = ctx.createLinearGradient(L, T, L + plotW, T + plotH);
+    bg.addColorStop(0, "rgba(34, 211, 238, 0.04)");
+    bg.addColorStop(1, "rgba(167, 139, 250, 0.04)");
+    ctx.fillStyle = bg;
+    ctx.fillRect(L, T, plotW, plotH);
+
+    // Grid
+    const xTicks = niceTicks(0, 1000, 6);
+    const yTicks = niceTicks(0, Y_MAX, 6);
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.09)";
+    ctx.lineWidth = 1;
+    xTicks.forEach((tx) => {
+      const px = xMap(tx);
+      ctx.beginPath(); ctx.moveTo(px, T); ctx.lineTo(px, T + plotH); ctx.stroke();
+    });
+    yTicks.forEach((ty) => {
+      const py = yMap(ty);
+      ctx.beginPath(); ctx.moveTo(L, py); ctx.lineTo(L + plotW, py); ctx.stroke();
+    });
+
+    // Fitted curve
+    const model = MODELS[state.modelKey];
+    const fit = state.fits[state.modelKey];
+    const curvePts = [];
+    const steps = 400;
+    for (let i = 0; i <= steps; i++) {
+      const x = (i / steps) * 1000;
+      const y = fit.predict(x);
+      curvePts.push({ x, y });
+    }
+
+    // Soft area under curve
+    ctx.beginPath();
+    ctx.moveTo(xMap(0), yMap(0));
+    curvePts.forEach((p) => ctx.lineTo(xMap(p.x), yMap(p.y)));
+    ctx.lineTo(xMap(1000), yMap(0));
+    ctx.closePath();
+    const fillGrad = ctx.createLinearGradient(0, T, 0, T + plotH);
+    fillGrad.addColorStop(0, "rgba(251, 191, 36, 0.14)");
+    fillGrad.addColorStop(1, "rgba(251, 191, 36, 0.01)");
+    ctx.fillStyle = fillGrad;
+    ctx.fill();
+
+    // Curve stroke
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "#fbbf24";
+    ctx.lineWidth = 3.4;
+    ctx.shadowColor = "rgba(251, 191, 36, 0.6)";
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    curvePts.forEach((p, i) => {
+      const px = xMap(p.x);
+      const py = yMap(p.y);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Scatter points
+    for (let i = 0; i < X.length; i++) {
+      const px = xMap(X[i]);
+      const py = yMap(Y[i]);
+      ctx.save();
+      ctx.shadowColor = "rgba(56, 189, 248, 0.75)";
+      ctx.shadowBlur = 9;
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.arc(px, py, 4.7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle = "#e0f2fe";
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.arc(px, py, 4.7, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Prediction marker (query slider)
+    const qx = state.queryX;
+    const qy = fit.predict(qx);
+    const qpx = xMap(qx);
+    const qpy = yMap(qy);
+
+    ctx.save();
+    ctx.setLineDash([5, 5]);
+    ctx.strokeStyle = "rgba(52, 211, 153, 0.6)";
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(qpx, qpy);
+    ctx.lineTo(qpx, T + plotH);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = "rgba(52, 211, 153, 0.9)";
+    ctx.beginPath();
+    ctx.arc(qpx, T + plotH, 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.save();
+    ctx.shadowColor = "rgba(52, 211, 153, 0.95)";
+    ctx.shadowBlur = 22;
+    ctx.fillStyle = "#ecfdf5";
+    ctx.beginPath();
+    ctx.arc(qpx, qpy, 6.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = "#34d399";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(qpx, qpy, 6.4, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Prediction label
+    const label = `x=${Math.round(qx)} → ŷ=${qy.toFixed(1)}k`;
+    ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+    const tw = ctx.measureText(label).width;
+    let lx = qpx + 12;
+    if (lx + tw + 14 > L + plotW) lx = qpx - tw - 24;
+    lx = clamp(lx, L + 6, L + plotW - tw - 16);
+    let ly = qpy - 14;
+    if (ly < T + 20) ly = qpy + 25;
+    ctx.fillStyle = "rgba(2, 6, 23, 0.78)";
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(lx - 6, ly - 14, tw + 12, 19, 6) : ctx.rect(lx - 6, ly - 14, tw + 12, 19);
+    ctx.fill();
+    ctx.fillStyle = "#d1fae5";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillText(label, lx, ly - 11);
+
+    // Hover line
+    if (state.hoverX !== null) {
+      const hx = xMap(state.hoverX);
+      ctx.strokeStyle = "rgba(226, 232, 240, 0.25)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(hx, T);
+      ctx.lineTo(hx, T + plotH);
+      ctx.stroke();
+    }
+
+    // Model label in corner
+    ctx.fillStyle = "rgba(2, 6, 23, 0.72)";
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(L + 10, T + 10, 152, 25, 7) : ctx.rect(L + 10, T + 10, 152, 25);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = "#fde68a";
+    ctx.font = "600 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(model.badge, L + 19, T + 23);
+
+    ctx.restore();
+
+    // Plot border
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(L, T, plotW, plotH, 12) : ctx.rect(L, T, plotW, plotH);
+    ctx.stroke();
+
+    // Axes arrows
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(L, T + plotH); ctx.lineTo(L + plotW + 6, T + plotH);
+    ctx.moveTo(L, T + plotH); ctx.lineTo(L, T - 6);
+    ctx.stroke();
+    ctx.fillStyle = "#94a3b8";
+    ctx.beginPath();
+    ctx.moveTo(L + plotW + 12, T + plotH);
+    ctx.lineTo(L + plotW + 2, T + plotH - 5);
+    ctx.lineTo(L + plotW + 2, T + plotH + 5);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(L, T - 12);
+    ctx.lineTo(L - 5, T - 2);
+    ctx.lineTo(L + 5, T - 2);
+    ctx.closePath(); ctx.fill();
+
+    // Ticks & labels
+    ctx.fillStyle = "#8293ab";
+    ctx.font = "10.5px ui-sans-serif, system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    xTicks.forEach((tx) => {
+      const px = xMap(tx);
+      if (px < L - 1 || px > L + plotW + 1) return;
+      ctx.fillText(String(tx), px, T + plotH + 7);
+    });
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    yTicks.forEach((ty) => {
+      const py = yMap(ty);
+      if (py < T - 1 || py > T + plotH + 1) return;
+      ctx.fillText(String(ty), L - 9, py);
+    });
+
+    // Axis titles
+    ctx.fillStyle = "#9fb1c9";
+    ctx.font = "600 12px ui-sans-serif, system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    ctx.fillText("house size x (square feet)", L + plotW / 2, H - 6);
+
+    ctx.save();
+    ctx.translate(16, T + plotH / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("price ($1000s)", 0, 0);
+    ctx.restore();
+
+    // Store mapping for pointer events
+    state._layout = { L, T, plotW, plotH, pxToX, xMap, yMap };
+  }
+
+  // -------------------------------------------------------------------------
+  // UI sync: equation, metrics, weights, feature range table
+  // -------------------------------------------------------------------------
+  function featureRangeText(feature) {
+    switch (feature) {
+      case "x": return "1 … 1,000";
+      case "x²": return "1 … 1,000,000";
+      case "x³": return "1 … 1,000,000,000";
+      case "√x": return "1 … 31.6";
+      default: return "";
+    }
+  }
+
+  function syncUI() {
+    const model = MODELS[state.modelKey];
+    const fit = state.fits[state.modelKey];
+    const w = fit.weights;
+
+    // Equation
+    const terms = [];
+    model.labels.forEach((label, i) => {
+      const coef = w[i + 1];
+      const varName = label.match(/\((.*)\)/)[1];
+      const prefix = coef >= 0 ? (i === 0 ? "" : " + ") : (i === 0 ? "−" : " − ");
+      terms.push(`${prefix}${Math.abs(coef).toFixed(2)}·${varName}`);
+    });
+    $("modelEq").textContent = `f(x) = ${w[0].toFixed(2)} ${terms.join("")}`;
+    $("modelBadge").textContent = model.badge;
+
+    document.querySelectorAll("[data-model]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.model === state.modelKey);
+    });
+
+    $("querySlider").value = String(state.queryX);
+    $("queryValue").textContent = String(Math.round(state.queryX));
+
+    $("metricRmse").textContent = fit.rmse.toFixed(2);
+    $("metricR2").textContent = fit.r2.toFixed(3);
+    const pred = fit.predict(state.queryX);
+    $("metricPred").textContent = `$${pred.toFixed(1)}k`;
+
+    // Weights list
+    const rows = [`<div class="row"><span>intercept b</span><span>${w[0].toFixed(3)}</span></div>`];
+    model.labels.forEach((label, i) => {
+      rows.push(`<div class="row"><span>${label}</span><span>${w[i + 1].toFixed(3)}</span></div>`);
+    });
+    $("weightsList").innerHTML = rows.join("");
+
+    // Feature range table
+    const active = new Set(model.basisForRange);
+    const allFeatures = ["x", "x²", "x³", "√x"];
+    $("rangeRows").innerHTML = allFeatures.map((f) => {
+      const cls = active.has(f) ? ' class="active"' : "";
+      return `<tr${cls}><td>${f}</td><td>${featureRangeText(f)}</td></tr>`;
+    }).join("");
+
+    // Plot hint
+    $("plotHint").textContent = state.hoverX === null
+      ? "Click the plot to choose a house size x"
+      : `Hover: x ≈ ${Math.round(state.hoverX)} sq ft · click to set prediction point`;
+  }
+
+  // -------------------------------------------------------------------------
+  // Interactions
+  // -------------------------------------------------------------------------
+  document.querySelectorAll("[data-model]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.modelKey = btn.dataset.model;
+      state.dirty = true;
+      syncUI();
+    });
+  });
+
+  $("querySlider").addEventListener("input", () => {
+    state.queryX = Number($("querySlider").value);
+    state.dirty = true;
+    syncUI();
+  });
+
+  plotCanvas.addEventListener("pointermove", (e) => {
+    const rect = plotCanvas.getBoundingClientRect();
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    const lay = state._layout;
+    if (!lay) return;
+    if (px < lay.L || px > lay.L + lay.plotW || py < lay.T || py > lay.T + lay.plotH) {
+      if (state.hoverX !== null) {
+        state.hoverX = null;
+        state.dirty = true;
+        syncUI();
+      }
+      return;
+    }
+    state.hoverX = lay.pxToX(px);
+    state.dirty = true;
+    syncUI();
+  });
+
+  plotCanvas.addEventListener("pointerleave", () => {
+    if (state.hoverX !== null) {
+      state.hoverX = null;
+      state.dirty = true;
+      syncUI();
+    }
+  });
+
+  plotCanvas.addEventListener("click", (e) => {
+    const rect = plotCanvas.getBoundingClientRect();
+    const px = e.clientX - rect.left;
+    const lay = state._layout;
+    if (!lay) return;
+    if (px < lay.L || px > lay.L + lay.plotW) return;
+    const x = Math.round(lay.pxToX(px) / 5) * 5;
+    state.queryX = clamp(x, 80, 1000);
+    state.dirty = true;
+    syncUI();
+  });
+
+  window.addEventListener("resize", () => { state.dirty = true; });
+
+  let last = 0;
+  function loop(now) {
+    if (state.dirty && now - last > 16) {
+      drawPlot();
+      state.dirty = false;
+      last = now;
+    }
+    requestAnimationFrame(loop);
+  }
+
+  syncUI();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
